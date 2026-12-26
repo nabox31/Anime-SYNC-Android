@@ -1,6 +1,12 @@
 # Anime-SYNC pour Android
 
-[Télécharger le prototype Android 0.2.0](./Anime-SYNC-Android-0.2.0.apk) · [Code source de la version 0.2.0](./Anime-SYNC-Android-0.2.0-sources.zip)
+[Télécharger le prototype Android 0.3.0](./Anime-SYNC-Android-0.3.0.apk) · [Code source de la version 0.3.0](./Anime-SYNC-Android-0.3.0-sources.zip)
+
+## Interface Android
+
+Accueil affiche le dernier épisode détecté et les états de la détection et du compte. Journal conserve les 30 derniers épisodes distincts sur cet appareil. Compte permet de gérer la connexion MyAnimeList.
+
+![Accueil Android](./Anime-SYNC-Accueil.png)
 
 ## Essayer la détection sans compte
 
@@ -19,4 +25,5 @@ Sept tests automatisés couvrent le changement d’épisode, l’adresse abrég�
 ## Compiler
 
 Avec JDK 17 et le SDK Android 35, exécutez `./gradlew testDebugUnitTest assembleDebug` (Windows : `gradlew.bat testDebugUnitTest assembleDebug`). L’APK se trouve dans `build/outputs/apk/debug/`.
+
 
