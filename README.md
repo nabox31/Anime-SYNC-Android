@@ -1,21 +1,22 @@
 # Anime-SYNC pour Android
 
-Prototype de suivi MyAnimeList sur les pages de saison d’Anime-Sama. Lorsque le navigateur affiche une adresse reconnue et un numéro d’épisode lisible, une bulle propose de marquer cet épisode comme vu. La progression est envoyée après un appui.
+[Télécharger le prototype Android 0.2.0](./Anime-SYNC-Android-0.2.0.apk) · [Code source de la version 0.2.0](./Anime-SYNC-Android-0.2.0-sources.zip)
 
-## Essayer
+## Essayer la détection sans compte
 
-1. Installer l’APK de test sur Android 8 ou plus récent.
-2. Connecter un compte MyAnimeList avec un client OAuth public autorisant `fr.animesync.mobile://oauth/callback`.
-3. Dans Anime-SYNC, ouvrir les réglages d’accessibilité et activer le service après avoir lu sa description.
-4. Dans votre navigateur, ouvrir [Firefly Wedding, saison 1](https://anime-sama.tv/catalogue/firefly-wedding/saison1/vostfr/) et afficher le sélecteur. Changer d’épisode et vérifier le numéro indiqué avant de toucher la bulle.
+Installez l’APK sur Android 8 ou plus récent. Ouvrez Anime-SYNC et activez son service dans les réglages d’accessibilité. Ouvrez ensuite [Firefly Wedding sur Anime-Sama](https://anime-sama.tv/catalogue/firefly-wedding/saison1/vostfr/) dans votre navigateur et affichez le sélecteur. La bulle doit suivre le numéro sélectionné. Un appui long la masque.
 
-Le service examine localement l’interface accessible du navigateur. Les adresses de navigation ne sont pas enregistrées. La détection nécessite une barre d’adresse reconnue et un sélecteur visible. En plein écran, la bulle peut disparaître. Elle indique l’épisode sélectionné, pas le pourcentage visionné.
+Sur Anime-Sama, la détection utilise l’adresse affichée et le sélecteur d’épisode visible. Sur Voiranime, elle reconnaît les liens d’épisodes entiers dont le chemin contient le nom de la série et le numéro. Une adresse abrégée, le plein écran ou une interface inaccessible peuvent empêcher la détection.
 
-## Vérification
+## Envoyer la progression à MyAnimeList
 
-Sur la page réelle, Chromium en émulation mobile expose un bouton « Episode 1 » puis « Episode 2 » lorsque la sélection change. L’adresse et le titre de la page restent identiques. La compatibilité de chaque navigateur Android, du plein écran et la connexion avec un compte MyAnimeList réel restent à vérifier.
+Connectez votre compte depuis l’application avec un identifiant client public MyAnimeList autorisant `fr.animesync.mobile://oauth/callback`. Touchez ensuite **Marquer comme vu**. L’application relit l’épisode avant l’envoi et ignore les correspondances ambiguës. La bulle indique l’épisode sélectionné. Elle ne mesure pas le temps visionné.
+
+## Vérification de la version
+
+Sept tests automatisés couvrent le changement d’épisode, l’adresse abrégée, les sélections ambiguës, les domaines trompeurs, les liens Voiranime et les demi-épisodes. L’APK a été installé sur un émulateur Android 16. Le fonctionnement pendant une lecture réelle et l’envoi à un compte MyAnimeList restent à valider sur téléphone.
 
 ## Compiler
 
-Avec JDK 17 et le SDK Android 35, lancer `./gradlew assembleDebug` (Windows : `gradlew.bat assembleDebug`). L’APK se trouve dans `build/outputs/apk/debug/`.
+Avec JDK 17 et le SDK Android 35, exécutez `./gradlew testDebugUnitTest assembleDebug` (Windows : `gradlew.bat testDebugUnitTest assembleDebug`). L’APK se trouve dans `build/outputs/apk/debug/`.
 
