@@ -2,10 +2,14 @@
 
 | Édition | Utilisation | Installation |
 | --- | --- | --- |
-| **Partage 1.0.0** | Depuis le navigateur, touchez **Partager → Anime-SYNC Partage**. | [Télécharger l’APK Partage](./Anime-SYNC-Partage-1.0.0.apk?raw=true) · [Sources Partage](./Anime-SYNC-Partage-1.0.0-sources.zip) |
+| **Partage 1.1.0** | Partage vers une fiche d’épisode, catalogue local et liste MyAnimeList. | [Télécharger l’APK Partage](./Anime-SYNC-Partage-1.1.0.apk?raw=true) · [Guide et sources](./Anime-SYNC-Partage-1.1.0-sources.zip) |
 | **Automatique 0.3.0** | Une bulle reconnaît l’épisode via le service d’accessibilité. | [Télécharger l’APK automatique](./Anime-SYNC-Android-0.3.0.apk?raw=true) · [Sources](./Anime-SYNC-Android-0.3.0-sources.zip) |
 
 Les deux éditions peuvent être installées ensemble. Chacune possède son propre journal.
+
+## Édition Partage
+
+Installe la 1.1.0 par-dessus la 1.0.0 pour retrouver ton journal et ton compte. Dans ton navigateur, **Partager → Anime-SYNC Partage** ouvre la fiche à confirmer. Depuis l’accueil, **Ouvrir mon catalogue** permet de rechercher une série, gérer les favoris et suivre la progression par saison. Le sélecteur du catalogue donne accès à ta liste MyAnimeList après connexion.
 
 # Édition automatique 0.3.0
 
