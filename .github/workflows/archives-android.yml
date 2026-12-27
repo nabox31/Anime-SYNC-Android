@@ -1,0 +1,63 @@
+name: Archiver les éditions Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/archives-android.yml']
+permissions:
+  contents: write
+concurrency: archives-android
+jobs:
+  archives:
+    if: github.repository == 'nabox31/Anime-SYNC-Android' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Publier puis vérifier chaque archive
+        if: hashFiles('Anime-SYNC-Partage-2.0.0-sources.zip') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          verification=$(mktemp -d)
+          sources=Anime-SYNC-Partage-2.0.0-sources.zip
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [[ ! -f src/main/java/fr/animesync/partage/Atelier.java ]]; then
+            unzip -o -q "$sources" 'src/*' 'gradle/*' 'docs/*' gradlew gradlew.bat build.gradle settings.gradle README.md
+            chmod +x gradlew
+            printf '%s\n' '.gradle/' 'build/' 'local.properties' '.idea/' > .gitignore
+            git add -- src gradle docs gradlew gradlew.bat build.gradle settings.gradle README.md .gitignore
+            git commit -m 'Installer les sources Android 2.0.0 et présenter la dernière édition'
+            git push origin HEAD:main
+          fi
+          archive() {
+            local edition="$1" version="$2" origin="$3" note="$4" prefix tag latest=false
+            if [[ "$edition" == Automatique ]]; then prefix=Android; tag=auto-v$version; else prefix=Partage; tag=partage-v$version; fi
+            local apk=Anime-SYNC-$prefix-$version.apk zip=Anime-SYNC-$prefix-$version-sources.zip
+            if [[ "$version" == 2.0.0 ]]; then latest=true; fi
+            local commit
+            commit=$(git rev-parse "$origin^{commit}")
+            if ! gh release view "$tag" >/dev/null 2>&1; then
+              gh release create "$tag" "$apk" "$zip" --target "$commit" --title "$edition $version" --notes "$note" --latest="$latest"
+            fi
+            mkdir -p "$verification/$tag"
+            gh release download "$tag" --dir "$verification/$tag" --pattern "$apk" --pattern "$zip"
+            cmp "$apk" "$verification/$tag/$apk"
+            cmp "$zip" "$verification/$tag/$zip"
+            git rm -- "$apk" "$zip"
+          }
+          archive Automatique 0.1.0 3417a9d 'Premier prototype Android. Détection de l’épisode sélectionné sur Anime-Sama via le service d’accessibilité et bouton de confirmation pour MyAnimeList.'
+          archive Automatique 0.2.0 f2aed52 'Ajout des liens Voiranime et de la détection sans compte. L’application relit le numéro au moment de la confirmation et ignore les sélections ambiguës.'
+          archive Automatique 0.3.0 49e0572 'Nouvelle interface en trois écrans. Accueil affiche la dernière détection, Journal conserve 30 épisodes et Compte regroupe la connexion MyAnimeList.'
+          archive Partage 1.0.0 bd0d9a8 'Première édition Partage. Le menu Partager du navigateur ouvre une fiche d’épisode à confirmer. Cette édition a son propre journal et utilise uniquement la permission Internet.'
+          archive Partage 1.1.0 1ed531b 'Ajout du catalogue local, de la recherche, des favoris et du suivi des saisons. Après connexion, la liste MyAnimeList est accessible depuis le sélecteur du catalogue.'
+          archive Partage 1.2.0 88af17b 'Découverte AniList, tendances, classement et genres. Ajout des fiches, de l’agenda de diffusion, des notes personnelles et de l’export JSON depuis Mon espace.'
+          archive Partage 2.0.0 HEAD 'Refonte inspirée des estampes japonaises avec une illustration originale, une nouvelle icône et une palette ivoire, encre et vermillon. Découverte, collection, saisie, fiches et espace personnel partagent la nouvelle présentation. Douze tests réussis et ouverture vérifiée sur Android 16. Installation neuve : le certificat de cet APK diffère de la version 1.2.0 publiée. Conservez votre installation 1.2.0 si vous avez des données locales.'
+          if [[ -f Anime-SYNC-Accueil.png ]]; then git mv Anime-SYNC-Accueil.png docs/accueil-automatique-0.3.0.png; fi
+          git commit -m 'Conserver les APK et archives sources dans les releases vérifiées'
+          git push origin HEAD:main
