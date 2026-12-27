@@ -1,6 +1,13 @@
 # Anime-SYNC pour Android
 
-[Télécharger le prototype Android 0.3.0](./Anime-SYNC-Android-0.3.0.apk) · [Code source de la version 0.3.0](./Anime-SYNC-Android-0.3.0-sources.zip)
+| Édition | Utilisation | Installation |
+| --- | --- | --- |
+| **Partage 1.0.0** | Depuis le navigateur, touchez **Partager → Anime-SYNC Partage**. | [Télécharger l’APK Partage](./Anime-SYNC-Partage-1.0.0.apk?raw=true) · [Sources Partage](./Anime-SYNC-Partage-1.0.0-sources.zip) |
+| **Automatique 0.3.0** | Une bulle reconnaît l’épisode via le service d’accessibilité. | [Télécharger l’APK automatique](./Anime-SYNC-Android-0.3.0.apk?raw=true) · [Sources](./Anime-SYNC-Android-0.3.0-sources.zip) |
+
+Les deux éditions peuvent être installées ensemble. Chacune possède son propre journal.
+
+# Édition automatique 0.3.0
 
 ## Interface Android
 
