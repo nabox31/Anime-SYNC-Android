@@ -1,0 +1,17 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+ <uses-permission android:name="android.permission.INTERNET"/>
+ <queries><intent><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="https"/></intent></queries>
+ <application android:icon="@drawable/app_icon" android:label="Anime-SYNC Partage" android:allowBackup="false" android:theme="@style/AtelierTheme">
+ <activity android:name=".Home" android:exported="true" android:launchMode="singleTop">
+
+ <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="fr.animesync.partage" android:host="oauth" android:path="/callback"/></intent-filter>
+ </activity>
+ <activity android:name=".Explore" android:exported="true">
+ <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+ </activity>
+ <activity android:name=".AnimeDetail" android:exported="false"/>
+ <activity android:name=".LibraryScreen" android:exported="false"/>
+ <activity android:name=".ImportScreen" android:exported="true" android:label="Anime-SYNC Partage">
+ <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/*"/></intent-filter>
+ </activity>
+</application></manifest>

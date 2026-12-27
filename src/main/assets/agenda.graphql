@@ -1,0 +1,6 @@
+query Agenda($page:Int!, $from:Int!){ Page(page:$page,perPage:18){ pageInfo{hasNextPage} airingSchedules(airingAt_greater:$from, sort:TIME){episode airingAt media{...Anime}} } }
+fragment Anime on Media {
+  id idMal isAdult title { romaji english native } coverImage { large color } bannerImage
+  format episodes duration genres averageScore seasonYear description(asHtml:false)
+  studios(isMain:true) { nodes { name } }
+}

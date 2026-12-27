@@ -1,0 +1,6 @@
+query Explore($page:Int!, $sort:[MediaSort], $term:String, $genre:String){ Page(page:$page,perPage:18){ pageInfo{hasNextPage} media(type:ANIME,sort:$sort,search:$term,genre:$genre,isAdult:false){...Anime} } }
+fragment Anime on Media {
+  id idMal isAdult title { romaji english native } coverImage { large color } bannerImage
+  format episodes duration genres averageScore seasonYear description(asHtml:false)
+  studios(isMain:true) { nodes { name } }
+}

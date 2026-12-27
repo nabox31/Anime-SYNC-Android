@@ -1,0 +1,1 @@
+<resources><style name="AtelierTheme" parent="android:style/Theme.Material.Light.NoActionBar"><item name="android:colorAccent">#9F3426</item><item name="android:windowBackground">#F6EFDE</item><item name="android:colorPrimaryDark">#192E34</item><item name="android:fontFamily">sans</item></style></resources>
