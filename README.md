@@ -2,14 +2,18 @@
 
 | Édition | Utilisation | Installation |
 | --- | --- | --- |
-| **Partage 1.1.0** | Partage vers une fiche d’épisode, catalogue local et liste MyAnimeList. | [Télécharger l’APK Partage](./Anime-SYNC-Partage-1.1.0.apk?raw=true) · [Guide et sources](./Anime-SYNC-Partage-1.1.0-sources.zip) |
+| **Partage 1.2.0** | Découverte AniList, agenda, carnet, collection et suivi MyAnimeList. | [Télécharger l’APK Partage](./Anime-SYNC-Partage-1.2.0.apk?raw=true) · [Guide et sources](./Anime-SYNC-Partage-1.2.0-sources.zip) |
 | **Automatique 0.3.0** | Une bulle reconnaît l’épisode via le service d’accessibilité. | [Télécharger l’APK automatique](./Anime-SYNC-Android-0.3.0.apk?raw=true) · [Sources](./Anime-SYNC-Android-0.3.0-sources.zip) |
 
 Les deux éditions peuvent être installées ensemble. Chacune possède son propre journal.
 
 ## Édition Partage
 
-Installe la 1.1.0 par-dessus la 1.0.0 pour retrouver ton journal et ton compte. Dans ton navigateur, **Partager → Anime-SYNC Partage** ouvre la fiche à confirmer. Depuis l’accueil, **Ouvrir mon catalogue** permet de rechercher une série, gérer les favoris et suivre la progression par saison. Le sélecteur du catalogue donne accès à ta liste MyAnimeList après connexion.
+Installe la 1.2.0 par-dessus la 1.0.0 ou la 1.1.0 pour retrouver ton journal et ton compte. Dans ton navigateur, **Partager → Anime-SYNC Partage** ouvre la fiche à confirmer. Depuis l’accueil, **Collection** permet de rechercher une série, gérer les favoris et suivre la progression par saison. Le sélecteur du catalogue donne accès à ta liste MyAnimeList après connexion.
+
+### Découvrir et organiser
+
+Explore les tendances, le classement, les genres ou une recherche par titre. Touche une affiche pour lire le synopsis, noter l’animé ou l’ajouter à ta liste à voir. L’agenda permet de préparer un événement dans ton calendrier. **Mon espace** regroupe le journal, le compte, les statistiques et l’export JSON. La découverte utilise l’API publique AniList. La consultation de ta liste MyAnimeList demande une connexion au compte.
 
 # Édition automatique 0.3.0
 
