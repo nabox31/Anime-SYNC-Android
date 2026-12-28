@@ -125,6 +125,7 @@ public class AnimeDetail extends StudioScreen {
         progress.removeAllViews();
         CollectionData data=Shelf.read(this);
         JSONObject row=data.find(media);
+        button(progress,PlaybackScreen.action(row),true,()->PlaybackScreen.watch(this,media,row));
         JSONObject target=attach==null?null:data.seasons.get(attach);
         if (target!=null && target!=row && row==null) {
             button(progress,"Associer à "+target.optString("title")+" · S"+target.optInt("season"),true,()->{
@@ -141,7 +142,7 @@ public class AnimeDetail extends StudioScreen {
             return;
         }
         if (row==null || !row.has("media")) {
-            button(progress,row==null?"Ajouter à ma liste à voir":"Associer cette fiche à ma saison",true,()->{
+            button(progress,row==null?"Ajouter à ma liste à voir":"Associer cette fiche à ma saison",false,()->{
                 Shelf.bookmark(this,media);
                 if (Shelf.read(this).find(media)==null) toast("Ce titre est déjà associé à une autre fiche.");
                 tracking();

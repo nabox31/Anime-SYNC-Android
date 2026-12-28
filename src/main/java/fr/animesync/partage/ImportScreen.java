@@ -23,6 +23,15 @@ public class ImportScreen extends StudioScreen {
     }
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        showShare();
+    }
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        page.removeAllViews();
+        showShare();
+    }
+    private void showShare() {
         String url=address(getIntent());
         int id=ShareLink.catalogue(url);
         if (id!=0) {
@@ -33,13 +42,18 @@ public class ImportScreen extends StudioScreen {
         Episode ep=url.isEmpty()?null:ShareLink.resolve(url,0);
         Episode show=ep==null && !url.isEmpty()?ShareLink.resolve(url,1):ep;
         boolean shared=Intent.ACTION_SEND.equals(getIntent().getAction());
+        java.util.List<String> links=VideoLinks.supplied(getIntent().getCharSequenceExtra(Intent.EXTRA_TEXT));
+        if(links.isEmpty())links=VideoLinks.supplied(url);
+        final String sources=String.join("\n",links);
         toolbar(shared?"Partage":"Ajouter un épisode");
         ScrollView scroll=new ScrollView(this);page.addView(scroll);
         LinearLayout form=new LinearLayout(this);form.setOrientation(1);form.setFocusableInTouchMode(true);scroll.addView(form);
 
         ui.chapter(form,shared?"Épisode partagé":"Nouvelle lecture",100);
-        text(form,show!=null?(ep!=null?"Vérifie l’épisode avant de l’ajouter.":"Le lien indique la saison. Quel épisode as-tu regardé ?"):
-            (shared?"Ce partage ne contient pas de lien reconnu. Tu peux compléter la fiche ici.":"Renseigne la série et ta progression."),16,ui.muted);
+        gap(form,6);
+        button(form,sources.isEmpty()?"Lire un lien ou une vidéo":"Regarder · "+links.size()+" lien"+(links.size()>1?"s":""),true,()->watch(sources));
+        text(form,show!=null?(ep!=null?"Vérifie le numéro de l’épisode avant de continuer.":"Le lien indique la saison. Choisis l’épisode à regarder."):
+            (!sources.isEmpty()?"Lecture libre ou, pour mémoriser ta position, choisis une série et un épisode.":shared?"Aucun lien HTTPS trouvé. Tu peux en coller un dans le lecteur.":"Renseigne la série et ta progression."),16,ui.muted);
         String subject=value(getIntent().getCharSequenceExtra(Intent.EXTRA_SUBJECT)).trim();
         if(subject.length()>150 || subject.contains("://"))subject="";
         text(form,"Série",16,ui.ink);
@@ -66,7 +80,7 @@ public class ImportScreen extends StudioScreen {
         fields.addView(right);expand(right);
         text(left,"Saison",16,ui.ink);
         season=field(left,"Saison",show==null?"1":""+show.season,102,2);
-        text(right,"Épisode vu",16,ui.ink);
+        text(right,"Épisode",16,ui.ink);
         number=field(right,"Épisode",ep==null?"":""+ep.number,103,2);
         if (ep==null && show!=null) {
             org.json.JSONObject row=Shelf.read(this).seasons.get(CollectionData.key(show.title,show.season));
@@ -76,13 +90,31 @@ public class ImportScreen extends StudioScreen {
             }
         }
         gap(form,14);
-        button(form,"Enregistrer l’épisode",true,()->save(false));
+        button(form,"Enregistrer l’épisode vu",false,()->save(false));
         button(form,"Enregistrer et ouvrir le catalogue",false,()->save(true));
         button(form,"Annuler",false,this::finish);
     }
     private static String capitalize(String title) {
         if (title.isEmpty()) return title;
         return title.substring(0,1).toUpperCase(java.util.Locale.ROOT)+title.substring(1);
+    }
+    private void watch(String sources) {
+        String name=title.getText().toString().trim();
+        boolean specified=!number.getText().toString().trim().isEmpty();
+        if(name.length()>150){title.setError("150 caractères maximum.");return;}
+        int s=positive(season,3),n=specified?positive(number,4):1;
+        if(s==0 || n==0)return;
+        if(!specified && !name.isEmpty() && ShareLink.resolve(sources,1)!=null) {
+            number.setError("Quel épisode veux-tu regarder ?");number.requestFocus();return;
+        }
+        // A missing number or a generic share subject must not create a spurious journal entry.
+        if(!specified)name="";
+        org.json.JSONObject row=Shelf.read(this).seasons.get(CollectionData.key(name,s));
+        if(row!=null && row.optInt("total")>0 && n>row.optInt("total")){
+            number.setError("Cette saison comporte "+row.optInt("total")+" épisodes.");return;
+        }
+        PlaybackScreen.launch(this,row==null?null:row.optJSONObject("media"),name,s,n,
+            row==null?0:row.optInt("total"),sources);
     }
     private void save(boolean browse){
         String name=title.getText().toString().trim();
