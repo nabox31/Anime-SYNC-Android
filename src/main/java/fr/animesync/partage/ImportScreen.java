@@ -43,7 +43,7 @@ public class ImportScreen extends StudioScreen {
         String subject=value(getIntent().getCharSequenceExtra(Intent.EXTRA_SUBJECT)).trim();
         if(subject.length()>150 || subject.contains("://"))subject="";
         text(form,"Série",16,ui.ink);
-        title=field(form,"Titre de l’animé",show==null?subject:show.title,101,InputType.TYPE_CLASS_TEXT);
+        title=field(form,"Titre de l’animé",show==null?subject:capitalize(show.title),101,InputType.TYPE_CLASS_TEXT);
         java.util.List<org.json.JSONObject> rows=Shelf.local(this);
         rows.sort((a,b)->Long.compare(b.optLong("updated"),a.optLong("updated")));
         if (!rows.isEmpty()) button(form,"Choisir dans ma collection",false,()->{
@@ -79,6 +79,10 @@ public class ImportScreen extends StudioScreen {
         button(form,"Enregistrer l’épisode",true,()->save(false));
         button(form,"Enregistrer et ouvrir le catalogue",false,()->save(true));
         button(form,"Annuler",false,this::finish);
+    }
+    private static String capitalize(String title) {
+        if (title.isEmpty()) return title;
+        return title.substring(0,1).toUpperCase(java.util.Locale.ROOT)+title.substring(1);
     }
     private void save(boolean browse){
         String name=title.getText().toString().trim();

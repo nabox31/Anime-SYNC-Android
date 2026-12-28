@@ -82,7 +82,7 @@ public class Home extends StudioScreen {
         int[] week=data.week(today,zone);
         int goal=settings.getInt("goal",7),sum=0,max=1;
         for (int day:week) { sum+=day; max=Math.max(day,max); }
-        ui.chapter(body,sum+" / "+goal+" épisodes",100);
+        ui.chapter(body,sum+" / "+goal+(goal==1?" épisode":" épisodes"),100);
         LinearLayout graph=card();
         LinearLayout header=line(graph);
         expand(text(header,sum>=goal?"Objectif atteint !":"Cette semaine",19,ui.ink));
@@ -96,11 +96,11 @@ public class Home extends StudioScreen {
             bars.addView(col,new LinearLayout.LayoutParams(0,-2,1));
             int height=3+(int)(52f*week[i]/max);
             gap(col,55-height);
-            text(col,String.valueOf(week[i]),13,selected?ui.accent:ui.ink);
+            text(col,String.valueOf(week[i]),13,selected?ui.accent:ui.ink).setGravity(Gravity.CENTER);
             View bar=new View(this);
             bar.setBackground(panel(week[i]==0?ui.line:selected?ui.accent:ui.ink,6));
             col.addView(bar,dp(14),dp(height));
-            text(col,weekdays[i],12,selected?ui.accent:ui.muted);
+            text(col,weekdays[i],12,selected?ui.accent:ui.muted).setGravity(Gravity.CENTER);
         }
         gap(graph,9);
         int days=CollectionData.streak(data.activeDays(zone),today);
@@ -123,8 +123,11 @@ public class Home extends StudioScreen {
         }
         LinearLayout overview=card();
         text(overview,"Ma collection",21,ui.ink);
-        text(overview,data.seasons.size()+" saisons  ·  "+finished+" terminées  ·  "+favorites+" favoris",15,ui.ink);
-        text(overview,episodes+" épisodes au total",15,ui.muted);
+        int count=data.seasons.size();
+        String seasons=count+(count>1?" saisons":" saison");
+        String complete=finished==0?"":finished+(finished>1?" terminées":" terminée");
+        text(overview,seasons+(complete.isEmpty()?"":"  ·  "+complete)+"  ·  "+favorites+(favorites==1?" favori":" favoris"),15,ui.ink);
+        text(overview,episodes+(episodes>1?" épisodes au total":" épisode au total"),15,ui.muted);
         if (watched+remaining>0) {
             text(overview,CollectionData.time(watched)+" vues  ·  "+CollectionData.time(remaining)+" à voir",16,ui.accent);
             text(overview,"Estimation sur les durées et les totaux connus.",13,ui.muted);
