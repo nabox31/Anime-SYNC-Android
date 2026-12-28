@@ -45,7 +45,30 @@ final class SourceReader {
             return response;
         }).build();
 
-    private static final OkHttpClient PAGES=HTTP.newBuilder().callTimeout(15,TimeUnit.SECONDS).build();
+    static final String AGENT="Anime-SYNC-Atelier/2.3 (Android)";
+
+    private static Call page(OkHttpClient client,String url,int seconds) throws IOException {
+        String safe=VideoLinks.safe(url);
+        if(safe.isEmpty())throw new IOException("Invalid address");
+        Request request=new Request.Builder().url(safe).header("User-Agent",AGENT).build();
+        Call call=client.newCall(request);
+        call.timeout().timeout(seconds,TimeUnit.SECONDS);
+        return call;
+    }
+
+    static Call reader(OkHttpClient client,String url) throws IOException {
+        return page(client,url,8);
+    }
+
+    static List<VideoLinks.Link> media(Response response,int episode) throws IOException {
+        if(!response.isSuccessful() || response.body()==null)return Collections.emptyList();
+        String url=response.request().url().toString();
+        String type=response.header("Content-Type","").toLowerCase(Locale.ROOT);
+        if(!VideoLinks.format(url,type).isEmpty())return ReaderMedia.parse(url,type,"",episode);
+        if(!type.isEmpty() && !type.contains("html") && !type.startsWith("text/") &&
+                !type.contains("json"))return Collections.emptyList();
+        return ReaderMedia.parse(url,type,body(response),episode);
+    }
 
     private static VideoLinks direct(String url,String kind) {
         VideoLinks result=new VideoLinks();
@@ -53,13 +76,13 @@ final class SourceReader {
         return result;
     }
 
-    static VideoLinks discover(String url,int episode) throws IOException {
+    static VideoLinks discover(OkHttpClient client,String url,int episode) throws IOException {
         if(VideoLinks.safe(url).isEmpty())throw new IOException();
         String kind=VideoLinks.format(url,"");
         if(!kind.isEmpty())return direct(url,kind);
         VideoLinks result;
         String base;
-        try(Response r=get(url)) {
+        try(Response r=get(client,url)) {
             base=r.request().url().toString();
             VoiranimePage.Route requested=VoiranimePage.route(url);
             if(requested!=null) {
@@ -79,7 +102,7 @@ final class SourceReader {
             } else result=VideoLinks.parse(base,html,episode);
         }
         if(!result.indexUrl.isEmpty()) {
-            try(Response index=get(result.indexUrl)) {
+            try(Response index=get(client,result.indexUrl)) {
                 if(index.request().url().host().equalsIgnoreCase(URI.create(base).getHost()))
                     result.episodeLists(base,body(index),episode);
             } catch(IOException ignored) { /* Keep independent sources from the original page. */ }
@@ -87,9 +110,8 @@ final class SourceReader {
         return result;
     }
 
-    private static Response get(String url) throws IOException {
-        Request request=new Request.Builder().url(url).header("User-Agent","Anime-SYNC-Atelier/2.2 (Android)").build();
-        Response response=PAGES.newCall(request).execute();
+    private static Response get(OkHttpClient client,String url) throws IOException {
+        Response response=page(client,url,15).execute();
         if(response.isSuccessful() && response.body()!=null)return response;
         response.close();
         throw new IOException();

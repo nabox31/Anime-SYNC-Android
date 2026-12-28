@@ -56,7 +56,9 @@ final class VoiranimePage {
         final int index;
         final String label;
         final VideoLinks.Link link;
-        Reader(int index,String label,String url) {
+        final boolean embeddable;
+        Reader(int index,String label,String url,String mode) {
+            embeddable=mode.equalsIgnoreCase("iframe");
             this.index=index;
             this.label=label.isEmpty() || label.length()>48?"Lecteur "+(index+1):label;
             link=new VideoLinks.Link(url,VideoLinks.format(url,""),"");
@@ -69,6 +71,30 @@ final class VoiranimePage {
     String otherLanguage="";
 
     private VoiranimePage(Route current){this.current=current;}
+
+    boolean isPinned(String address) {
+        Route pinned=route(address);
+        return current.sameSeason(pinned) && current.language.equals(pinned.language);
+    }
+
+    /** Pin only canonical menu pages, never a reader, media URL, query or login token. */
+    Set<String> seasonPages() {
+        Set<String> pages=new LinkedHashSet<>(episodes.values());
+        pages.add(current.url);
+        return pages;
+    }
+
+    static String pinnedEpisode(String anchor,Set<String> pages,int season,int episode) {
+        Route pinned=route(anchor);
+        if(pinned==null || pinned.episode.season!=season)return "";
+        if(pinned.episode.number==episode)return pinned.url;
+        for(String page:pages) {
+            Route candidate=route(page);
+            if(pinned.sameSeason(candidate) && pinned.language.equals(candidate.language) &&
+                    candidate.episode.number==episode)return candidate.url;
+        }
+        return "";
+    }
 
     private static boolean allowed(Element option) {
         if(option.hasAttr("disabled") || option.closest("optgroup[disabled]")!=null)return false;
@@ -90,7 +116,7 @@ final class VoiranimePage {
                 if(!allowed(option) || option.attr("value").trim().isEmpty())continue;
                 String source=VideoLinks.safe(option.absUrl("value"));
                 if(source.isEmpty() || current.url.equals(source))continue;
-                result.readers.add(new Reader(slot,option.text().trim(),source));
+                result.readers.add(new Reader(slot,option.text().trim(),source,option.attr("data-player-type")));
             }
         }
         for(Element option:doc.select("select#episodeSelector option[value]")) {
