@@ -1,0 +1,139 @@
+package fr.animesync.partage;
+
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import java.io.IOException;
+import java.util.*;
+import okhttp3.*;
+import fr.animesync.partage.VideoLinks.Link;
+import fr.animesync.partage.VoiranimePage.Reader;
+
+/** All transitions happen on the UI thread, except for the one outstanding document read. */
+final class ReaderSession {
+    private static final long FIRST_FRAME_MS=15000, SEARCH_MS=45000;
+    private final Handler ui=new Handler(Looper.getMainLooper());
+    private final PlaybackScreen host;
+    private final ReaderPlan plan;
+    final VoiranimePage menu;
+    private final Map<Integer,String> labels=new HashMap<>();
+    private final Runnable timeout=this::failed;
+    private long deadline;
+    private Call pending;
+    private Reader current;
+    private Link media;
+    private boolean closed,rendered;
+
+    ReaderSession(PlaybackScreen host,VoiranimePage menu,Reader selected,String lastGood) {
+        this.host=host;
+        this.menu=menu;
+        plan=new ReaderPlan(menu,selected,lastGood);
+        deadline=SystemClock.elapsedRealtime()+SEARCH_MS;
+    }
+
+    boolean automatic(){return plan.automatic;}
+    boolean hasNext(){return plan.hasNext();}
+    boolean rendered(){return rendered;}
+    Reader current(){return current;}
+    String label(Reader reader){return labels.get(reader.index);}
+
+    private void resetAttempt() {
+        ui.removeCallbacks(timeout);
+        if(pending!=null)pending.cancel();
+        pending=null;
+        if(media!=null)host.stopNative();
+        media=null;
+        rendered=false;
+    }
+
+    void cancel() {
+        closed=true;
+        ui.removeCallbacks(timeout);
+        if(pending!=null)pending.cancel();
+        pending=null;
+    }
+
+    void skip() {
+        if(closed)return;
+        if(current!=null)labels.put(current.index,"Ignoré");
+        deadline=SystemClock.elapsedRealtime()+SEARCH_MS;
+        next();
+    }
+
+    void next() {
+        if(closed)return;
+        resetAttempt();
+        current=SystemClock.elapsedRealtime()<deadline?plan.next():null;
+        if(current==null) {
+            finish();
+            return;
+        }
+        labels.put(current.index,"Recherche…");
+        host.readerStatus("Recherche "+plan.number()+"/"+plan.size()+"  ·  "+current.link.host());
+        if(current.link.playable()) {
+            resolved(Collections.singletonList(current.link));
+            return;
+        }
+        try {
+            pending=SourceReader.reader(host.http,current.link.url);
+            long remaining=Math.max(1,deadline-SystemClock.elapsedRealtime());
+            pending.timeout().timeout(Math.min(8000,remaining),java.util.concurrent.TimeUnit.MILLISECONDS);
+            pending.enqueue(new Callback(){
+                @Override public void onFailure(Call call,IOException error) {complete(call,Collections.emptyList());}
+                @Override public void onResponse(Call call,Response response) {
+                    try(Response r=response) {
+                        complete(call,SourceReader.media(r,menu.current.episode.number));
+                    } catch(IOException | RuntimeException e) {complete(call,Collections.emptyList());}
+                }
+            });
+        } catch(IOException | IllegalArgumentException e) {resolved(Collections.emptyList());}
+    }
+
+    private void complete(Call call,List<Link> links) {
+        ui.post(()->{
+            if(closed || call!=pending)return;
+            pending=null;
+            resolved(links);
+        });
+    }
+
+    private void resolved(List<Link> links) {
+        plan.offer(links);
+        tryMedia(false);
+    }
+
+    private void tryMedia(boolean failed) {
+        resetAttempt();
+        long left=deadline-SystemClock.elapsedRealtime();
+        Link candidate=left>0?plan.take():null;
+        if(candidate==null) {
+            labels.put(current.index,failed?"Échec":"Sans lien direct");
+            if(plan.hasNext() && left>0)next();else finish();
+            return;
+        }
+        media=candidate;
+        labels.put(current.index,"Ouverture · "+media.kind);
+        host.readerStatus("Ouverture "+media.kind+"  ·  "+current.link.host());
+        ui.postDelayed(timeout,Math.min(left,FIRST_FRAME_MS));
+        host.startNative(candidate);
+    }
+
+    void firstFrame() {
+        if(closed || rendered || media==null)return;
+        rendered=true;
+        ui.removeCallbacks(timeout);
+        labels.put(current.index,"En lecture · "+media.kind);
+        host.readerPlaying(current,media.kind);
+    }
+
+    void failed() {
+        if(closed || media==null)return;
+        if(rendered)deadline=SystemClock.elapsedRealtime()+SEARCH_MS;
+        tryMedia(true);
+    }
+
+    private void finish() {
+        cancel();
+        host.noReader(menu,labels);
+    }
+}

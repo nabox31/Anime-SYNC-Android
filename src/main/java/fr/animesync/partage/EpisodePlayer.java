@@ -7,6 +7,8 @@ import androidx.media3.common.*;
 import androidx.media3.datasource.*;
 import androidx.media3.datasource.okhttp.OkHttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy;
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy.LoadErrorInfo;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.ui.PlayerView;
@@ -43,14 +45,25 @@ final class EpisodePlayer {
         return position<1000?"":String.format(Locale.FRANCE,"%d:%02d",position/60000,position/1000%60);
     }
 
+    // Repeating the same expired or forbidden request cannot refresh an episode link.
+    private static final DefaultLoadErrorHandlingPolicy RETRY=new DefaultLoadErrorHandlingPolicy() {
+        @Override public long getRetryDelayMsFor(LoadErrorInfo error) {
+            if(error.exception instanceof HttpDataSource.InvalidResponseCodeException) {
+                int status=((HttpDataSource.InvalidResponseCodeException)error.exception).responseCode;
+                if(status>=400 && status<500 && status!=408)return C.TIME_UNSET;
+            }
+            return super.getRetryDelayMsFor(error);
+        }
+    };
+
     void play(Uri uri,String kind) {
         stop();
         boolean local="content".equals(uri.getScheme());
         if(!local && VideoLinks.safe(uri.toString()).isEmpty())return;
         DataSource.Factory factory=local?()->new ContentDataSource(host):
-            new OkHttpDataSource.Factory(SourceReader.HTTP).setUserAgent("Anime-SYNC-Atelier/2.2 (Android)");
+            new OkHttpDataSource.Factory(host.http).setUserAgent(SourceReader.AGENT);
         ExoPlayer player=new ExoPlayer.Builder(host,new DefaultRenderersFactory(host).setEnableDecoderFallback(true))
-            .setMediaSourceFactory(new DefaultMediaSourceFactory(factory))
+            .setMediaSourceFactory(new DefaultMediaSourceFactory(factory).setLoadErrorHandlingPolicy(RETRY))
             .setAudioAttributes(AudioAttributes.DEFAULT,true)
             .setHandleAudioBecomingNoisy(true).build();
         current=player;
@@ -59,6 +72,9 @@ final class EpisodePlayer {
         ready=false;
         ended=false;
         player.addListener(new Player.Listener(){
+            @Override public void onRenderedFirstFrame() {
+                if(current==player)host.firstFrame();
+            }
             @Override public void onIsPlayingChanged(boolean playing) {
                 if(current!=player)return;
                 view.setKeepScreenOn(playing);
@@ -69,19 +85,19 @@ final class EpisodePlayer {
                 if(state==Player.STATE_READY) {
                     ready=true;
                     ended=false;
-                    host.playbackStatus("Lecture · "+kind);
+                    host.playerReady(kind);
                 } else if(state==Player.STATE_ENDED) {
                     ended=true;
                     clear();
                     host.full(false);
-                    host.playbackStatus("Fin de la vidéo. Tu peux valider l’épisode.");
+                    host.playbackEnded();
                 }
             }
             @Override public void onPlayerError(PlaybackException error) {
                 if(current!=player)return;
                 remember();
                 host.full(false);
-                host.playbackStatus("Lecture impossible. Essaie une autre source ou ouvre le site.");
+                host.playbackError();
             }
         });
         MediaItem.Builder item=new MediaItem.Builder().setUri(uri);

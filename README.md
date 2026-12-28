@@ -2,24 +2,32 @@
 
 Une bibliothèque Android pour découvrir des animés, regarder et suivre ses épisodes et organiser sa semaine. Toute la collection locale fonctionne sans compte.
 
-**[Télécharger l’APK 2.2.1](https://github.com/nabox31/Anime-SYNC-Android/releases/download/partage-v2.2.1/Anime-SYNC-Partage-2.2.1.apk)** · [Notes de version](https://github.com/nabox31/Anime-SYNC-Android/releases/tag/partage-v2.2.1) · [Archives](https://github.com/nabox31/Anime-SYNC-Android/releases)
+**[Télécharger l’APK 2.3.0](https://github.com/nabox31/Anime-SYNC-Android/releases/download/partage-v2.3.0/Anime-SYNC-Partage-2.3.0.apk)** · [Notes de version](https://github.com/nabox31/Anime-SYNC-Android/releases/tag/partage-v2.3.0) · [Archives](https://github.com/nabox31/Anime-SYNC-Android/releases)
 
 <p>
   <img src="docs/atelier-catalogue.png" alt="Accueil de nuit avec reprise de Frieren et affiches du catalogue" width="31%">
-  <img src="docs/atelier-partage-22.png" alt="Ouverture d’une page de saison dans le menu Partager" width="31%">
-  <img src="docs/atelier-lecteurs-221.png" alt="Choix entre sept lecteurs pour le premier épisode de Firefly Wedding en VOSTFR" width="31%">
+  <img src="docs/atelier-auto-230.png" alt="Choix de la lecture auto, de la VF et du lecteur web" width="31%">
+  <img src="docs/atelier-video-230.png" alt="Mire de test MP4 dans le lecteur Android après une erreur de la première source" width="31%">
 </p>
 
-*Captures sur émulateur Android 8 avec une collection de démonstration. Accueil en 2.1.0, partage en 2.2.0 et lecteurs en 2.2.1 avec une copie de la page d’épisode de Firefly Wedding.*
+*Captures sur émulateur Android 8. Accueil en 2.1.0 avec une collection de démonstration. Sélection et lecture en 2.3.0 avec une copie de la page de Firefly Wedding et une mire vidéo locale.*
 
-## Détection automatique sur Voiranime
+## Lire un épisode de Voiranime dans Atelier
 
-1. Depuis une page d’épisode de `voiranime.rip`, touche **Partager → Anime-SYNC Atelier**. Le lecteur s’ouvre directement avec le titre, la saison, le numéro et la langue. Pour corriger le titre ou choisir une autre saison, reviens au formulaire avec la flèche de retour.
-2. Choisis l’un des lecteurs détectés. Chaque ligne affiche son numéro, son nom et son hébergeur. Deux lecteurs peuvent utiliser la même adresse avec des modes de lecture différents.
-3. Le site peut demander un appui sur **Lecture**. Si un lecteur ne fonctionne pas, reviens à la liste et choisis-en un autre. **Actualiser** relit la page. Les lecteurs désactivés ou marqués comme restreints sont ignorés.
-4. Si la page propose une autre langue, utilise **Passer en VF** ou **Passer en VOSTFR**. **Suiv.** et **Préc.** utilisent les liens du menu de la saison. Le changement d’épisode relance la détection.
+1. Sur une page d’épisode de `voiranime.rip`, touche **Partager → Anime-SYNC Atelier**. Tu peux aussi coller l’adresse dans **+ → Lire un lien ou une vidéo**.
+2. Appuie sur **Lecture auto**. Atelier lit les liens vidéo publics déclarés par les lecteurs et lance le premier flux compatible dans le lecteur Android. Tu peux aussi toucher une ligne pour essayer uniquement ce lecteur.
+3. **Autre source** passe au lecteur suivant en conservant la position sur l’épisode. **Arrêter** interrompt la recherche ou la lecture. **Actualiser** recharge les choix de l’épisode.
+4. Si un hébergeur exige son propre lecteur, touche **Web** sur sa ligne, puis le bouton de lecture dans la vidéo. Android System WebView doit être disponible. **Page du site** reste accessible sous les lecteurs.
+5. Pour changer de langue, utilise **Passer en VF** ou **Passer en VOSTFR**. Touche le numéro de l’épisode pour choisir dans la liste de la saison. Active **Enchaîner après la lecture auto** pour ouvrir automatiquement l’épisode suivant à la fin de la vidéo quand le site le propose.
+6. Pour retrouver les liens depuis ta collection, touche **Épingler la saison** sous la liste des lecteurs. Les pages sont associées au titre, à la saison et à la langue affichés. **Détacher la saison** supprime cette association. Si un nouvel épisode n’apparaît pas encore, partage sa page pour actualiser la liste.
 
-Le partage de ce type de lien déclenche une requête vers la page d’épisode. L’application n’ouvre pas tous les hébergeurs en arrière-plan. Un lecteur intégré s’ouvre sur le site au moment de la sélection. Un lien vidéo direct reconnu peut se lire dans le lecteur natif. La disponibilité des vidéos dépend du site.
+### Comment Atelier choisit une source
+
+Le partage charge la page de l’épisode. Les hébergeurs sont contactés après ton choix. Le mode auto commence par les liens vidéo directs, puis privilégie le dernier hébergeur qui a affiché une image. Il essaie les autres dans l’ordre du site. Deux modes qui partagent une même adresse restent visibles dans la liste manuelle, mais le mode auto analyse cette adresse une seule fois.
+
+La recherche est limitée à six adresses distinctes, deux variantes par lecteur et une requête de découverte à la fois. Les adresses de flux restent en mémoire pendant la lecture. Pour la reprise, l’appli conserve le nom du dernier hébergeur qui a affiché une image et la position de lecture. Si tu épingles une saison, elle mémorise aussi les pages d’épisodes annoncées par le site, sans leurs paramètres. Aucun script tiers ne s’exécute pendant la détection. Le mode **Web** charge le cadre du lecteur choisi et ses scripts, sans interface JavaScript vers Android.
+
+Le lecteur prend en charge les flux HLS et DASH et les fichiers vidéo compatibles avec l’appareil. Une adresse peut expirer ou nécessiter une session sur le site. L’application ne fournit aucun flux, ne débloque pas les contenus protégés et ne garantit pas la disponibilité d’un épisode. Utilise des sources auxquelles tu as accès. **Marquer comme vu** reste une action manuelle.
 
 ## Autres modes de lecture
 
@@ -31,7 +39,7 @@ Le partage de ce type de lien déclenche une requête vers la page d’épisode.
 - **Lecteur natif** · MP4, WebM, MKV, HLS et DASH selon les codecs de l’appareil. Les commandes du lecteur donnent accès au plein écran, à la vitesse et aux pistes disponibles. **Fichier** ouvre le sélecteur vidéo Android. La position de lecture est conservée localement par saison et épisode lorsque le titre et le numéro sont renseignés. Changer de source reprend à cette position. **Depuis le début** la réinitialise.
 - **Plateformes** · Les liens d’AniList distinguent l’épisode exact de la fiche de la série. L’offre varie selon le pays et l’abonnement.
 
-L’ouverture d’une vidéo ne modifie pas le journal. Utilise **Marquer comme vu** et confirme. Les lecteurs web gèrent eux-mêmes leur position et leurs pistes. Certains sites nécessitent leur propre lecteur, un compte ou une licence. Les liens temporaires peuvent expirer. Dans ce cas, rouvre la page d’origine ou utilise **Site ↗**. L’application ne fournit aucun flux et ne contourne aucune protection. Utilise des sources auxquelles tu as accès.
+Les lecteurs web gèrent eux-mêmes leur position et leurs pistes. Certains sites nécessitent leur propre lecteur, un compte ou une licence. Pour consulter la page d’origine, utilise **Site ↗**.
 
 Les liens collés sont traités à la demande. L’analyse statique lit les balises vidéo, les métadonnées et les listes publiques, sans exécuter les scripts. Les pages interactives d’Anime-Sama et de Voiranime utilisent Android WebView avec JavaScript et peuvent charger les services tiers du site. La position et les pages de saison épinglées restent dans l’application, hors des sauvegardes JSON. Les liens vidéo extraits ne sont pas enregistrés dans la collection.
 
@@ -39,12 +47,12 @@ Les liens collés sont traités à la demande. L’analyse statique lit les bali
 
 Android 8 ou plus récent. L’application utilise Internet et l’état de la connexion réseau. Aucun accès général aux fichiers ni service d’accessibilité n’est requis.
 
-**Depuis Atelier 2.1.0 ou 2.2.0**, installe la 2.2.1 par-dessus la version existante. Ces versions ont le même identifiant et la même signature.
+**Depuis Atelier 2.1.0, 2.2.0 ou 2.2.1**, installe la 2.3.0 par-dessus la version existante. Ces versions ont le même identifiant et la même signature.
 
 **Depuis la 2.0.0**, garde l’ancienne application pendant le transfert. La signature ayant changé avec la 2.1.0, les versions Atelier utilisent une installation séparée sous l’identifiant `fr.animesync.atelier`.
 
 1. Dans la 2.0.0, ouvre **Mon espace → Exporter ma collection en JSON**. Enregistre le fichier dans tes documents.
-2. Installe l’APK 2.2.1, puis ouvre **Espace → Bilan → Importer une sauvegarde JSON**.
+2. Installe l’APK 2.3.0, puis ouvre **Espace → Bilan → Importer une sauvegarde JSON**.
 3. Vérifie le nombre de saisons et valide la fusion. Contrôle les favoris, la progression et le carnet avant de retirer une ancienne version.
 
 Le fichier contient tes saisons, ton journal et ton carnet. Il ne contient aucun jeton de connexion. Lors d’une fusion, l’application garde la progression la plus avancée de chaque saison, réunit les favoris et conserve les notes locales en cas de conflit. Elle accepte les exports JSON de version 1 jusqu’à 16 Mo. Le journal conserve les 1 000 derniers épisodes distincts.

@@ -13,6 +13,7 @@ import org.json.*;
 import java.util.*;
 import java.util.concurrent.*;
 import fr.animesync.partage.VideoLinks.Link;
+import fr.animesync.partage.VoiranimePage.Reader;
 
 public final class PlaybackScreen extends StudioScreen {
     private static final int FILE=40,SITE=41;
@@ -46,7 +47,17 @@ public final class PlaybackScreen extends StudioScreen {
     private int generation,season,number,total,pending;
     private String name;
     private JSONObject media,platforms;
+    okhttp3.OkHttpClient http=SourceReader.HTTP;
+    private static final String LAST_GOOD="playback.lastReaderHost";
     private EpisodePlayer player;
+    private EmbeddedReader embed;
+    private ReaderSession session;
+    private Reader webReader;
+    private VoiranimePage lastAttempt;
+    private final Map<Integer,String> report=new HashMap<>();
+    private boolean chainEpisodes;
+    private String nextRequest="";
+    private LinearLayout controls;
     private boolean fullscreen;
     private LinearLayout top,content,options,results,services,transport;
     private ScrollView scroll;
@@ -70,6 +81,7 @@ public final class PlaybackScreen extends StudioScreen {
         top=toolbar("Lecteur");
         chip(top,"Fichier",false,this::chooseFile);
         player=new EpisodePlayer(this);
+        embed=new EmbeddedReader(this);
         page.addView(player.view,-1,dp(185));
         scroll=new ScrollView(this);
         scroll.setFillViewport(true);
@@ -77,6 +89,10 @@ public final class PlaybackScreen extends StudioScreen {
         content=column();
         content.setFocusableInTouchMode(true);
         scroll.addView(content);
+        if(state!=null) {
+            name=state.getString("episodeTitle",name);
+            season=state.getInt("episodeSeason",season);
+        }
         int start=state==null?intent.getIntExtra("number",1):state.getInt("episode",1);
         String initial=state==null?intent.getStringExtra("links"):state.getString("episodePage","");
         episode(start,initial);
@@ -88,6 +104,10 @@ public final class PlaybackScreen extends StudioScreen {
     }
 
     private void episode(int n,String initial) {
+        endSession();
+        lastAttempt=null;
+        report.clear();
+        nextRequest="";
         number=n;
         generation++;
         pending=0;
@@ -112,6 +132,7 @@ public final class PlaybackScreen extends StudioScreen {
         message=text(content,"",15,ui.ink);
         message.setVisibility(View.GONE);
         message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        controls=rail(content);
         transport=rail(content);
         if(!name.isEmpty())chip(transport,"Marquer comme vu",false,this::mark);
         chip(transport,"Depuis le début",false,()->{
@@ -155,6 +176,14 @@ public final class PlaybackScreen extends StudioScreen {
         String pinned=settings.getString(savedSeason(),"");
         if(initial!=null && !initial.isEmpty())submit(initial);
         else if(Sites.seasonPage(pinned))addPage(pinned);
+        else if(VoiranimePage.route(pinned)!=null) {
+            String address=VoiranimePage.pinnedEpisode(pinned,
+                settings.getStringSet(savedSeason()+"/pages",Collections.emptySet()),season,number);
+            if(address.isEmpty()) {
+                playbackStatus("Cet épisode manque dans la saison épinglée. Partage sa page pour actualiser la liste.");
+                chip(controls,"Détacher la saison",false,()->{unpin();episode(number,"");});
+            } else submit(address);
+        }
         scroll.scrollTo(0,0);
     }
 
@@ -174,6 +203,22 @@ public final class PlaybackScreen extends StudioScreen {
     }
 
     private void pickEpisode() {
+        if(menus.size()==1) {
+            VoiranimePage menu=menus.values().iterator().next();
+            List<Integer> episodes=new ArrayList<>(menu.episodes.keySet());
+            episodes.removeIf(n->total>0 && n>total);
+            if(!episodes.isEmpty()) {
+                Collections.sort(episodes);
+                String[] choices=new String[episodes.size()];
+                for(int i=0;i<choices.length;i++)choices[i]="Épisode "+episodes.get(i);
+                new AlertDialog.Builder(this).setTitle("Saison "+menu.current.episode.season)
+                    .setSingleChoiceItems(choices,episodes.indexOf(number),(dialog,i)->{
+                        dialog.dismiss();
+                        if(episodes.get(i)!=number)change(episodes.get(i));
+                    }).setNegativeButton("Annuler",null).show();
+                return;
+            }
+        }
         int max=total==0?9999:Math.min(total,9999);
         LinearLayout form=column();
         form.setPadding(dp(20),dp(8),dp(20),0);
@@ -245,7 +290,7 @@ public final class PlaybackScreen extends StudioScreen {
         drawSources();
         readers.execute(()->{
             VideoLinks found=null;
-            try {found=SourceReader.discover(url,ep);}
+            try {found=SourceReader.discover(http,url,ep);}
             catch(Exception ignored) { /* Keep the browser fallback and any previous selection. */ }
             VideoLinks result=found;
             runOnUiThread(()->{
@@ -262,14 +307,28 @@ public final class PlaybackScreen extends StudioScreen {
         if(found==null) {
             failures.put(url,"Page inaccessible. Réessaie ou ouvre le site.");
         } else {
-            if(found.voiranime!=null)menus.put(url,found.voiranime);
-            else menus.remove(url);
+            if(found.voiranime!=null) {
+                VoiranimePage menu=found.voiranime;
+                menus.put(url,menu);
+                if(!name.isEmpty() && !menu.episodes.isEmpty() && menu.isPinned(settings.getString(savedSeason(),"")))
+                    settings.edit().putStringSet(savedSeason()+"/pages",menu.seasonPages()).apply();
+            } else menus.remove(url);
             for(Link link:found.all())sources.add(link);
             if(found.all().isEmpty() && found.voiranime==null)
                 failures.put(url,Sites.name(url).isEmpty()?"Aucune vidéo directe. Essaie le site.":
                     "Sélectionne un lecteur sur la page interactive.");
         }
         drawSources();
+        if(url.equals(nextRequest)) {
+            nextRequest="";
+            VoiranimePage menu=menus.get(url);
+            if(menu!=null && !menu.readers.isEmpty() && hasWindowFocus())begin(menu,null);
+            else playbackStatus("Épisode suivant ouvert. Choisis une source disponible.");
+        }
+    }
+
+    private void unpin() {
+        settings.edit().remove(savedSeason()).remove(savedSeason()+"/pages").apply();
     }
 
     private void showReaders(LinearLayout group,String address,VoiranimePage menu) {
@@ -287,16 +346,37 @@ public final class PlaybackScreen extends StudioScreen {
             chip(header,"Passer en "+other,false,()->episode(number,menu.otherLanguage));
         }
         if(count==0)text(group,"Aucun lecteur accessible pour cet épisode. Essaie la page du site.",14,ui.muted);
-        for(VoiranimePage.Reader reader:menu.readers) {
+        String best=settings.getString(LAST_GOOD,"");
+        boolean active=session!=null && session.menu==menu;
+        if(count>0 && (!active || !session.automatic())) {
+            gap(group,3);
+            Button auto=button(group,"▶    Lecture auto",true,()->begin(menu,null));
+            auto.setLayoutParams(new LinearLayout.LayoutParams(-1,-2));
+            text(group,"Essaie les liens directs un à un. Web ouvre le lecteur de l’hébergeur.",13,ui.muted);
+        }
+        if(menu.episodes.containsKey(number+1) && (total==0 || number<total)) {
+            Switch chain=new Switch(this);
+            chain.setText("Enchaîner après la lecture auto");
+            chain.setTextSize(14);
+            chain.setTextColor(ui.ink);
+            chain.setMinHeight(dp(48));
+            chain.setChecked(chainEpisodes);
+            chain.setOnCheckedChangeListener((b,on)->chainEpisodes=on);
+            group.addView(chain,new LinearLayout.LayoutParams(-1,-2));
+        }
+        for(Reader reader:menu.readers) {
             gap(group,6);
             LinearLayout row=line(group);
             row.setPadding(dp(9),dp(6),dp(12),dp(6));
             row.setMinimumHeight(dp(58));
+            boolean chosen=(active && session.current()==reader) || reader==webReader;
+            android.graphics.drawable.GradientDrawable surface=panel(ui.surface,12);
+            if(chosen)surface.setStroke(dp(2),ui.accent);
             row.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(0x337f7f7f),panel(ui.surface,12),null));
+                android.content.res.ColorStateList.valueOf(0x337f7f7f),surface,null));
             TextView order=text(row,String.format(Locale.ROOT,"%02d",reader.index+1),13,ui.paper);
             order.setGravity(Gravity.CENTER);
-            order.setBackground(panel(ui.ink,18));
+            order.setBackground(panel(chosen?ui.accent:ui.ink,18));
             order.setLayoutParams(new LinearLayout.LayoutParams(dp(34),dp(34)));
             LinearLayout info=column();
             info.setPadding(dp(10),0,dp(6),0);
@@ -309,17 +389,35 @@ public final class PlaybackScreen extends StudioScreen {
             TextView host=text(info,reader.link.host(),13,ui.muted);
             host.setSingleLine(true);
             host.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-            text(row,reader.link.playable()?reader.link.kind+"  ▶":"▶",14,ui.accent);
-            row.setContentDescription("Lire avec "+reader.label+" sur "+reader.link.host());
+            String note=active?session.label(reader):lastAttempt==menu?report.get(reader.index):null;
+            if(reader==webReader)note="Lecteur intégré";
+            else if(note==null && best.equals(reader.link.host()))note="Dernier lecteur utilisé";
+            if(note!=null)text(info,note,12,chosen?ui.accent:ui.muted);
+            row.setContentDescription("Lire avec "+reader.label+" sur "+reader.link.host()+(note==null?"":" · "+note));
             row.setFocusable(true);
-            row.setOnClickListener(v->{
-                if(reader.link.playable())play(Uri.parse(reader.link.url),reader.link.kind);
-                else site(address,reader.index);
-            });
+            row.setOnClickListener(v->begin(menu,reader));
+            if(reader.embeddable && !reader.link.playable()) {
+                Button web=chip(row,"Web",reader==webReader,()->openEmbed(reader));
+                web.setContentDescription("Lecteur web de "+reader.link.host());
+            } else text(row,reader.link.playable()?reader.link.kind+"  ▶":"▶",14,ui.accent);
         }
         if(failures.containsKey(address))text(group,failures.get(address),14,ui.muted);
         LinearLayout actions=rail(group);
-        if(!loading.contains(address))chip(actions,"Actualiser",false,()->inspect(address));
+        if(!loading.contains(address))chip(actions,"Actualiser",false,()->{
+            if(active)endSession();
+            lastAttempt=null;
+            inspect(address);
+        });
+        if(!name.isEmpty() && season==menu.current.episode.season) {
+            boolean pinned=menu.isPinned(settings.getString(savedSeason(),""));
+            chip(actions,pinned?"Détacher la saison":"Épingler la saison",pinned,()->{
+                if(pinned)unpin();
+                else settings.edit().putString(savedSeason(),menu.current.url)
+                    .putStringSet(savedSeason()+"/pages",menu.seasonPages()).apply();
+                toast(pinned?"Saison détachée.":"Pages "+lang+" mémorisées pour "+name+" · S"+season);
+                drawSources();
+            });
+        }
         chip(actions,"Page du site",false,()->site(address));
         chip(actions,"Ouvrir ↗",false,()->external(address));
     }
@@ -354,6 +452,11 @@ public final class PlaybackScreen extends StudioScreen {
                 showReaders(group,l.url,menus.get(l.url));
                 continue;
             }
+            if(loading.contains(l.url) && VoiranimePage.route(l.url)!=null) {
+                text(group,"Voiranime · Épisode "+number,18,ui.ink);
+                text(group,"Recherche des lecteurs disponibles…",14,ui.muted);
+                continue;
+            }
             if(!site.isEmpty()) {
                 String label=site+(Sites.seasonPage(l.url)?(l.url.contains("/vostfr")?"  ·  VOSTFR":"  ·  VF"):"");
                 button(group,label+"   ·   Ép. "+number,true,()->site(l.url));
@@ -368,8 +471,9 @@ public final class PlaybackScreen extends StudioScreen {
                 if(!name.isEmpty()){
                     boolean pinned=settings.getString(savedSeason(),"").equals(l.url);
                     chip(actions,pinned?"Oublier":"Épingler",pinned,()->{
-                        if(pinned)settings.edit().remove(savedSeason()).apply();
-                        else settings.edit().putString(savedSeason(),l.url.split("[?]",2)[0]).apply();
+                        if(pinned)unpin();
+                        else settings.edit().remove(savedSeason()+"/pages")
+                            .putString(savedSeason(),l.url.split("[?]",2)[0]).apply();
                         drawSources();
                     });
                 }
@@ -441,12 +545,10 @@ public final class PlaybackScreen extends StudioScreen {
         catch(ActivityNotFoundException e){toast("Aucun navigateur disponible.");}
     }
 
-    private void site(String url) {site(url,-1);}
-
-    private void site(String url,int readerIndex) {
+    private void site(String url) {
         player.pause();
         startActivityForResult(new Intent(this,SiteScreen.class).putExtra("url",url)
-            .putExtra("episode",number).putExtra("reader",readerIndex),SITE);
+            .putExtra("episode",number),SITE);
     }
 
     private void chooseFile() {
@@ -473,12 +575,139 @@ public final class PlaybackScreen extends StudioScreen {
         }
     }
 
-    private void play(Uri uri,String kind) {
-        playbackStatus("Chargement de la vidéo…");
-        transport.getChildAt(transport.getChildCount()-1).setVisibility(View.VISIBLE);
-        player.play(uri,kind);
-        sizePlayer();
+    private void begin(VoiranimePage menu,Reader selected) {
+        endSession();
+        report.clear();
+        lastAttempt=null;
+        session=new ReaderSession(this,menu,selected,settings.getString(LAST_GOOD,""));
         scroll.scrollTo(0,0);
+        session.next();
+    }
+
+    private void openEmbed(Reader reader) {
+        endSession();
+        lastAttempt=null;
+        webReader=reader;
+        if(!embed.open(reader)) {
+            webReader=null;
+            playbackStatus("Lecteur web indisponible. Essaie Lecture auto ou la page du site.");
+        } else {
+            playbackStatus(reader.link.host()+"  ·  Touche Lecture dans la vidéo.");
+            chip(controls,"Fermer le lecteur",true,this::stopReading);
+        }
+        drawSources();
+        scroll.scrollTo(0,0);
+    }
+
+    void embedFailed() {
+        playbackStatus("L’hébergeur ne répond pas. Essaie Lecture auto ou un autre lecteur.");
+    }
+
+    private void stopReading() {
+        endSession();
+        message.setVisibility(View.GONE);
+        drawSources();
+    }
+
+    private void endSession() {
+        nextRequest="";
+        if(session!=null)session.cancel();
+        session=null;
+        webReader=null;
+        embed.close();
+        stopNative();
+        if(controls!=null)controls.removeAllViews();
+    }
+
+    void stopNative() {
+        if(fullscreen)full(false);
+        player.stop();
+    }
+
+    void readerStatus(String message) {
+        playbackStatus(message);
+        controls.removeAllViews();
+        if(session.hasNext())chip(controls,"Autre source",true,session::skip);
+        chip(controls,"Arrêter",false,this::stopReading);
+        drawSources();
+    }
+
+    void readerPlaying(Reader reader,String kind) {
+        settings.edit().putString(LAST_GOOD,reader.link.host()).apply();
+        readerStatus("Lecture "+kind+"  ·  "+reader.link.host());
+    }
+
+    void noReader(VoiranimePage menu,Map<Integer,String> labels) {
+        boolean automatic=session.automatic();
+        Reader chosen=session.current();
+        endSession();
+        lastAttempt=menu;
+        report.clear();
+        report.putAll(labels);
+        playbackStatus(automatic?"Aucun flux n’a démarré. Essaie un lecteur Web ou actualise les sources.":
+            "Ce lien direct ne fonctionne pas. Essaie Lecture auto ou le lecteur web.");
+        for(Reader r:menu.readers) {
+            if(r.embeddable && (chosen==null || r.link.url.equals(chosen.link.url) || automatic)) {
+                chip(controls,"Web · "+r.link.host(),true,()->openEmbed(r));
+                break;
+            }
+        }
+        if(!automatic)chip(controls,"Lecture auto",false,()->begin(menu,null));
+        drawSources();
+        scroll.scrollTo(0,0);
+    }
+
+    void startNative(Link media) {startPlayer(Uri.parse(media.url),media.kind);}
+
+    private void play(Uri uri,String kind) {
+        endSession();
+        drawSources();
+        playbackStatus("Chargement de la vidéo…");
+        startPlayer(uri,kind);
+    }
+
+    private void startPlayer(Uri uri,String kind) {
+        transport.getChildAt(transport.getChildCount()-1).setVisibility(View.VISIBLE);
+        try {
+            player.play(uri,kind);
+            sizePlayer();
+            scroll.scrollTo(0,0);
+        } catch(IllegalArgumentException | IllegalStateException e) {playbackError();}
+    }
+
+    void firstFrame() {if(session!=null)session.firstFrame();}
+
+    void playerReady(String kind) {
+        if(session==null)playbackStatus("Lecture · "+kind);
+    }
+
+    void playbackError() {
+        if(session!=null && resumed)session.failed();
+        else {
+            endSession();
+            drawSources();
+            playbackStatus("Lecture impossible. Essaie une autre source ou ouvre le site.");
+        }
+    }
+
+    void playbackEnded() {
+        if(session!=null && !session.rendered()) {playbackError();return;}
+        if(session!=null && session.automatic() && chainEpisodes && resumed && hasWindowFocus() &&
+                (total==0 || number<total)) {
+            String next=session.menu.episodes.get(number+1);
+            if(next!=null) {
+                episode(number+1,next);
+                nextRequest=next;
+                return;
+            }
+        }
+        if(session!=null) {
+            session.cancel();
+            session=null;
+            controls.removeAllViews();
+            drawSources();
+        }
+        playbackStatus("Fin de la vidéo. Tu peux valider l’épisode.");
     }
 
     void playbackStatus(String status) {
@@ -503,18 +732,42 @@ public final class PlaybackScreen extends StudioScreen {
 
     @Override public void onConfigurationChanged(Configuration config) {
         super.onConfigurationChanged(config);
+        embed.resize();
         if(player.view.getVisibility()==View.VISIBLE)full(config.orientation==Configuration.ORIENTATION_LANDSCAPE);
     }
 
-    @Override public void onBackPressed(){if(fullscreen)full(false);else super.onBackPressed();}
+    @Override public void onBackPressed() {
+        if(embed.exitFullscreen())return;
+        if(fullscreen)full(false);else super.onBackPressed();
+    }
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         out.putInt("episode",number);
+        out.putString("episodeTitle",name);
+        out.putInt("episodeSeason",season);
         for(Link l:sources.all()) {
             VoiranimePage.Route route=VoiranimePage.route(l.url);
             if(route!=null){out.putString("episodePage",route.url);break;}
         }
     }
-    @Override protected void onPause(){player.pause();super.onPause();}
-    @Override protected void onDestroy(){generation++;readers.shutdownNow();player.stop();super.onDestroy();}
+    private boolean resumed;
+    @Override protected void onResume() {
+        super.onResume();
+        resumed=true;
+        embed.resume();
+    }
+    @Override protected void onPause() {
+        resumed=false;
+        nextRequest="";
+        if(session!=null && !session.rendered())stopReading();
+        player.pause();
+        embed.pause();
+        super.onPause();
+    }
+    @Override protected void onDestroy() {
+        generation++;
+        readers.shutdownNow();
+        endSession();
+        super.onDestroy();
+    }
 }
