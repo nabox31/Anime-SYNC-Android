@@ -31,6 +31,8 @@ abstract class StudioScreen extends Activity {
             View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         page=column();
         page.setBackgroundColor(ui.paper);
+        // Older decor views can consume all window insets before they reach our layout.
+        page.setPadding(dp(16),dp(5),dp(16),dp(5));
         page.setOnApplyWindowInsetsListener((v,insets)->{
             v.setPadding(dp(16)+insets.getSystemWindowInsetLeft(),dp(5)+insets.getSystemWindowInsetTop(),
                 dp(16)+insets.getSystemWindowInsetRight(),dp(5)+insets.getSystemWindowInsetBottom());
