@@ -42,6 +42,12 @@ final class Episode {
                     url.getUserInfo() != null || (url.getPort() != -1 && url.getPort() != 443)) return null;
             String host = url.getHost().toLowerCase(Locale.ROOT);
             String path = url.getRawPath();
+            if (VoiranimePage.domain(host)) {
+                VoiranimePage.Route route=VoiranimePage.route(url.toString());
+                if (route==null || (!selected.isEmpty() && (selected.size()!=1 ||
+                    !selected.contains(route.episode.number))))return null;
+                return route.episode;
+            }
             if (host.matches("(?:www\\.)?anime-sama\\.(?:tv|to)")) {
                 if (selected.size() != 1) return null;
                 boolean compact = path.isEmpty() || path.equals("/");

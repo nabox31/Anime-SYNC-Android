@@ -47,19 +47,31 @@ final class SourceReader {
 
     private static final OkHttpClient PAGES=HTTP.newBuilder().callTimeout(15,TimeUnit.SECONDS).build();
 
-    static List<VideoLinks.Link> discover(String url,int episode) throws IOException {
+    private static VideoLinks direct(String url,String kind) {
+        VideoLinks result=new VideoLinks();
+        result.add(new VideoLinks.Link(url,kind,""));
+        return result;
+    }
+
+    static VideoLinks discover(String url,int episode) throws IOException {
         if(VideoLinks.safe(url).isEmpty())throw new IOException();
         String kind=VideoLinks.format(url,"");
-        if(!kind.isEmpty())return Collections.singletonList(new VideoLinks.Link(url,kind,""));
+        if(!kind.isEmpty())return direct(url,kind);
         VideoLinks result;
         String base;
         try(Response r=get(url)) {
             base=r.request().url().toString();
+            VoiranimePage.Route requested=VoiranimePage.route(url);
+            if(requested!=null) {
+                VoiranimePage.Route landed=VoiranimePage.route(base);
+                if(!requested.sameEpisode(landed) || !requested.language.equals(landed.language))
+                    throw new IOException("Unexpected episode redirect");
+            }
             String type=r.header("Content-Type","").toLowerCase(Locale.ROOT);
             String video=VideoLinks.format(base,type);
-            if(!video.isEmpty())return Collections.singletonList(new VideoLinks.Link(base,video,""));
+            if(!video.isEmpty())return direct(base,video);
             if(!type.isEmpty() && !type.contains("html") && !type.startsWith("text/") &&
-                !type.contains("json"))return Collections.emptyList();
+                !type.contains("json"))return new VideoLinks();
             String html=body(r);
             if(type.contains("json")) {
                 result=new VideoLinks();
@@ -72,7 +84,7 @@ final class SourceReader {
                     result.episodeLists(base,body(index),episode);
             } catch(IOException ignored) { /* Keep independent sources from the original page. */ }
         }
-        return result.all();
+        return result;
     }
 
     private static Response get(String url) throws IOException {

@@ -26,6 +26,7 @@ final class VideoLinks {
     private static final Pattern QUALITY=Pattern.compile("(?i)\\b(2160|1440|1080|720|576|480|360|240)p?\\b");
     private static final Pattern LIST=Pattern.compile("(?im)^[ \\t]*(?:var|const|let)\\s+(?:eps|episodes|lecteur)\\d*\\s*=\\s*\\[([^\\]]{1,400000})\\]");
     String indexUrl="";
+    VoiranimePage voiranime;
     private final Map<String,Link> links=new LinkedHashMap<>();
 
     List<Link> all() { return new ArrayList<>(links.values()); }
@@ -93,6 +94,11 @@ final class VideoLinks {
     static VideoLinks parse(String base,String html,int number) {
         Document doc=Jsoup.parse(html,base);
         VideoLinks result=new VideoLinks();
+        // This menu is authoritative. Ignore unrelated frames, ad links and cast proxies.
+        if(VoiranimePage.route(base)!=null && doc.selectFirst("select#epLecteurSelect")!=null) {
+            result.voiranime=VoiranimePage.read(base,doc,number);
+            return result;
+        }
         for(Element node:doc.select("video[src], video source[src], a[href], iframe, [data-video], [data-video-src], [data-embed], [data-src], meta[content], link[as=video]")) {
             if(result.links.size()>=LIMIT)break;
             if(node.hasAttr("data-episode") && !node.attr("data-episode").equals(String.valueOf(number)))continue;

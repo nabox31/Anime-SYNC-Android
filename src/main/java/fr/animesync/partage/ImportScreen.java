@@ -23,15 +23,15 @@ public class ImportScreen extends StudioScreen {
     }
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
-        showShare();
+        showShare(state==null);
     }
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
         page.removeAllViews();
-        showShare();
+        showShare(true);
     }
-    private void showShare() {
+    private void showShare(boolean openReader) {
         String url=address(getIntent());
         int id=ShareLink.catalogue(url);
         if (id!=0) {
@@ -45,6 +45,7 @@ public class ImportScreen extends StudioScreen {
         java.util.List<String> links=VideoLinks.supplied(getIntent().getCharSequenceExtra(Intent.EXTRA_TEXT));
         if(links.isEmpty())links=VideoLinks.supplied(url);
         final String sources=String.join("\n",links);
+        VoiranimePage.Route auto=links.size()==1?VoiranimePage.route(links.get(0)):null;
         toolbar(shared?"Partage":"Ajouter un épisode");
         ScrollView scroll=new ScrollView(this);page.addView(scroll);
         LinearLayout form=new LinearLayout(this);form.setOrientation(1);form.setFocusableInTouchMode(true);scroll.addView(form);
@@ -57,7 +58,7 @@ public class ImportScreen extends StudioScreen {
         String subject=value(getIntent().getCharSequenceExtra(Intent.EXTRA_SUBJECT)).trim();
         if(subject.length()>150 || subject.contains("://"))subject="";
         text(form,"Série",16,ui.ink);
-        title=field(form,"Titre de l’animé",show==null?subject:capitalize(show.title),101,InputType.TYPE_CLASS_TEXT);
+        title=field(form,"Titre de l’animé",auto!=null?auto.title():show==null?subject:capitalize(show.title),101,InputType.TYPE_CLASS_TEXT);
         java.util.List<org.json.JSONObject> rows=Shelf.local(this);
         rows.sort((a,b)->Long.compare(b.optLong("updated"),a.optLong("updated")));
         if (!rows.isEmpty()) button(form,"Choisir dans ma collection",false,()->{
@@ -93,6 +94,8 @@ public class ImportScreen extends StudioScreen {
         button(form,"Enregistrer l’épisode vu",false,()->save(false));
         button(form,"Enregistrer et ouvrir le catalogue",false,()->save(true));
         button(form,"Annuler",false,this::finish);
+        // Keep the editable form directly behind the player. A restored form must not reopen it.
+        if(shared && openReader && auto!=null && ep!=null)watch(auto.url);
     }
     private static String capitalize(String title) {
         if (title.isEmpty()) return title;

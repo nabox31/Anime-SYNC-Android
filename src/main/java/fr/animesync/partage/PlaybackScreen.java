@@ -53,6 +53,7 @@ public final class PlaybackScreen extends StudioScreen {
     private EditText input;
     private TextView message,progress;
     private VideoLinks sources;
+    private final Map<String,VoiranimePage> menus=new LinkedHashMap<>();
     private final Set<String> loading=new HashSet<>();
     private final Map<String,String> failures=new HashMap<>();
 
@@ -77,7 +78,7 @@ public final class PlaybackScreen extends StudioScreen {
         content.setFocusableInTouchMode(true);
         scroll.addView(content);
         int start=state==null?intent.getIntExtra("number",1):state.getInt("episode",1);
-        String initial=state==null?intent.getStringExtra("links"):"";
+        String initial=state==null?intent.getStringExtra("links"):state.getString("episodePage","");
         episode(start,initial);
         loadPlatforms();
     }
@@ -92,6 +93,7 @@ public final class PlaybackScreen extends StudioScreen {
         pending=0;
         loading.clear();
         failures.clear();
+        menus.clear();
         sources=new VideoLinks();
         String key=name.isEmpty()?"":new Episode(name,season,number).key();
         player.select(key);
@@ -144,7 +146,7 @@ public final class PlaybackScreen extends StudioScreen {
         section(content,"Chercher sur un site");
         LinearLayout search=rail(content);
         chip(search,"Anime-Sama",false,()->site("https://anime-sama.tv/"));
-        chip(search,"Voiranime",false,()->site("https://voiranime.com/"));
+        chip(search,"Voiranime",false,()->site("https://voiranime.rip/"));
         text(content,"Ouvre la page de l’épisode, puis utilise ses lecteurs ou touche Extraire.",14,ui.muted);
         services=column();
         content.addView(services);
@@ -157,7 +159,14 @@ public final class PlaybackScreen extends StudioScreen {
     }
 
     private void change(int n) {
-        // Only a season URL can be reused for a different episode.
+        // Carry only a URL offered by the episode menu, never an old reader or signed link.
+        for(VoiranimePage menu:menus.values()) {
+            String next=menu.episodes.get(n);
+            if(next!=null){episode(n,next);return;}
+        }
+        if(!menus.isEmpty() && sources.all().size()==1) {
+            toast("Cet épisode ne figure pas dans le menu du site.");return;
+        }
         String seasonUrl="";
         for(Link l:sources.all())if(Sites.seasonPage(l.url)){seasonUrl=l.url;break;}
         episode(n,"");
@@ -187,6 +196,13 @@ public final class PlaybackScreen extends StudioScreen {
         if(urls.isEmpty()){input.setError("Ajoute une adresse HTTPS publique valide.");return;}
         if(urls.size()==1) {
             Episode known=ShareLink.resolve(urls.get(0),0);
+            VoiranimePage.Route shared=VoiranimePage.route(urls.get(0));
+            if(shared!=null && name.isEmpty() && sources.all().isEmpty()) {
+                name=shared.title();
+                season=shared.episode.season;
+                episode(shared.episode.number,shared.url);
+                return;
+            }
             if(known!=null && known.number!=number) {
                 if(total>0 && known.number>total) {
                     input.setError("Ce lien dépasse le nombre d’épisodes de la saison.");return;
@@ -228,22 +244,84 @@ public final class PlaybackScreen extends StudioScreen {
         pending++;
         drawSources();
         readers.execute(()->{
-            List<Link> found=new ArrayList<>();
-            String error="";
-            try {
-                found.addAll(SourceReader.discover(url,ep));
-                if(found.isEmpty())error=Sites.name(url).isEmpty()?"Aucune vidéo directe. Essaie le site.":"Sélectionne un lecteur sur la page interactive.";
-            } catch(Exception e) {error="Page inaccessible. Réessaie ou ouvre le site.";}
-            String result=error;
+            VideoLinks found=null;
+            try {found=SourceReader.discover(url,ep);}
+            catch(Exception ignored) { /* Keep the browser fallback and any previous selection. */ }
+            VideoLinks result=found;
             runOnUiThread(()->{
                 if(token!=generation || isFinishing() || isDestroyed())return;
                 loading.remove(url);
                 pending--;
-                for(Link l:found)sources.add(l);
-                if(!result.isEmpty())failures.put(url,result);
-                drawSources();
+                present(url,result);
             });
         });
+    }
+
+    void present(String url,VideoLinks found) {
+        failures.remove(url);
+        if(found==null) {
+            failures.put(url,"Page inaccessible. Réessaie ou ouvre le site.");
+        } else {
+            if(found.voiranime!=null)menus.put(url,found.voiranime);
+            else menus.remove(url);
+            for(Link link:found.all())sources.add(link);
+            if(found.all().isEmpty() && found.voiranime==null)
+                failures.put(url,Sites.name(url).isEmpty()?"Aucune vidéo directe. Essaie le site.":
+                    "Sélectionne un lecteur sur la page interactive.");
+        }
+        drawSources();
+    }
+
+    private void showReaders(LinearLayout group,String address,VoiranimePage menu) {
+        int count=menu.readers.size();
+        String lang=menu.current.language.toUpperCase(Locale.ROOT);
+        LinearLayout header=line(group);
+        LinearLayout title=column();
+        header.addView(title);
+        expand(title);
+        text(title,"VOIRANIME   /   "+lang,12,ui.accent);
+        TextView amount=text(title,count==1?"1 lecteur":count+" lecteurs",23,ui.ink);
+        amount.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        if(!menu.otherLanguage.isEmpty()) {
+            String other="VF".equals(lang)?"VOSTFR":"VF";
+            chip(header,"Passer en "+other,false,()->episode(number,menu.otherLanguage));
+        }
+        if(count==0)text(group,"Aucun lecteur accessible pour cet épisode. Essaie la page du site.",14,ui.muted);
+        for(VoiranimePage.Reader reader:menu.readers) {
+            gap(group,6);
+            LinearLayout row=line(group);
+            row.setPadding(dp(9),dp(6),dp(12),dp(6));
+            row.setMinimumHeight(dp(58));
+            row.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x337f7f7f),panel(ui.surface,12),null));
+            TextView order=text(row,String.format(Locale.ROOT,"%02d",reader.index+1),13,ui.paper);
+            order.setGravity(Gravity.CENTER);
+            order.setBackground(panel(ui.ink,18));
+            order.setLayoutParams(new LinearLayout.LayoutParams(dp(34),dp(34)));
+            LinearLayout info=column();
+            info.setPadding(dp(10),0,dp(6),0);
+            row.addView(info);
+            expand(info);
+            TextView label=text(info,reader.label,15,ui.ink);
+            label.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            label.setMaxLines(2);
+            label.setEllipsize(TextUtils.TruncateAt.END);
+            TextView host=text(info,reader.link.host(),13,ui.muted);
+            host.setSingleLine(true);
+            host.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+            text(row,reader.link.playable()?reader.link.kind+"  ▶":"▶",14,ui.accent);
+            row.setContentDescription("Lire avec "+reader.label+" sur "+reader.link.host());
+            row.setFocusable(true);
+            row.setOnClickListener(v->{
+                if(reader.link.playable())play(Uri.parse(reader.link.url),reader.link.kind);
+                else site(address,reader.index);
+            });
+        }
+        if(failures.containsKey(address))text(group,failures.get(address),14,ui.muted);
+        LinearLayout actions=rail(group);
+        if(!loading.contains(address))chip(actions,"Actualiser",false,()->inspect(address));
+        chip(actions,"Page du site",false,()->site(address));
+        chip(actions,"Ouvrir ↗",false,()->external(address));
     }
 
     private void drawSources() {
@@ -272,6 +350,10 @@ public final class PlaybackScreen extends StudioScreen {
             group.setPadding(dp(12),dp(9),dp(12),dp(8));
             group.setBackground(panel(ui.wash,16));
             parent.addView(group);
+            if(menus.containsKey(l.url)) {
+                showReaders(group,l.url,menus.get(l.url));
+                continue;
+            }
             if(!site.isEmpty()) {
                 String label=site+(Sites.seasonPage(l.url)?(l.url.contains("/vostfr")?"  ·  VOSTFR":"  ·  VF"):"");
                 button(group,label+"   ·   Ép. "+number,true,()->site(l.url));
@@ -359,9 +441,12 @@ public final class PlaybackScreen extends StudioScreen {
         catch(ActivityNotFoundException e){toast("Aucun navigateur disponible.");}
     }
 
-    private void site(String url) {
+    private void site(String url) {site(url,-1);}
+
+    private void site(String url,int readerIndex) {
         player.pause();
-        startActivityForResult(new Intent(this,SiteScreen.class).putExtra("url",url).putExtra("episode",number),SITE);
+        startActivityForResult(new Intent(this,SiteScreen.class).putExtra("url",url)
+            .putExtra("episode",number).putExtra("reader",readerIndex),SITE);
     }
 
     private void chooseFile() {
@@ -422,7 +507,14 @@ public final class PlaybackScreen extends StudioScreen {
     }
 
     @Override public void onBackPressed(){if(fullscreen)full(false);else super.onBackPressed();}
-    @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putInt("episode",number);}
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putInt("episode",number);
+        for(Link l:sources.all()) {
+            VoiranimePage.Route route=VoiranimePage.route(l.url);
+            if(route!=null){out.putString("episodePage",route.url);break;}
+        }
+    }
     @Override protected void onPause(){player.pause();super.onPause();}
     @Override protected void onDestroy(){generation++;readers.shutdownNow();player.stop();super.onDestroy();}
 }

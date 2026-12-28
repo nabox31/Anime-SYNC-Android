@@ -21,11 +21,13 @@ public final class SiteScreen extends StudioScreen {
     private WebChromeClient.CustomViewCallback custom;
     private View video;
     private boolean error;
+    private int requestedReader=-1;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         address=VideoLinks.safe(getIntent().getStringExtra("url"));
         episode=getIntent().getIntExtra("episode",1);
+        if(VoiranimePage.route(address)!=null)requestedReader=getIntent().getIntExtra("reader",-1);
         if(Sites.name(address).isEmpty() || episode<1 || episode>9999){finish();return;}
         try {
             script=Feeds.read(getAssets().open("player-controls.js"));
@@ -73,7 +75,12 @@ public final class SiteScreen extends StudioScreen {
             @Override public void onPageFinished(WebView v,String url) {
                 if(error || !allowed(url) || !allowed(v.getUrl()))return;
                 int token=revision;
-                v.postDelayed(()->{if(token==revision && !isFinishing())run("init",0);},450);
+                v.postDelayed(()->{
+                    if(token!=revision || isFinishing() || web==null || error)return;
+                    int slot=Sites.canonical(address).equals(Sites.canonical(v.getUrl()))?requestedReader:-1;
+                    requestedReader=-1;
+                    run("init",slot);
+                },450);
             }
             @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e) {
                 if(r.isForMainFrame())failed();
@@ -126,9 +133,15 @@ public final class SiteScreen extends StudioScreen {
                     match?"Ép. "+episode+"   ·   "+Uri.parse(address).getHost()+"   ·   Lance la vidéo sur la page":
                     "Vérifie l’épisode "+episode+" dans le menu du site.");
                 choices.removeAllViews();
-                for(int i=0;i<Math.min(20,names.length());i++) {
+                int selected=data.optInt("current",-1);
+                if(index>=0 && "init".equals(action) && selected!=index)
+                    status.setText("Le menu a changé. Choisis un lecteur sur la page.");
+                for(int i=0;i<Math.min(VideoLinks.LIMIT,names.length());i++) {
+                    if(names.isNull(i))continue;
                     int which=i;
-                    chip(choices,names.optString(i,"Lecteur "+(i+1)),i==data.optInt("current"),()->run("reader",which));
+                    Button item=chip(choices,names.optString(i,"Lecteur "+(i+1)),i==selected,()->run("reader",which));
+                    if(i==selected)item.post(()->item.requestRectangleOnScreen(
+                        new android.graphics.Rect(0,0,item.getWidth(),item.getHeight()),true));
                 }
                 if(!landing) {
                     chip(choices,"Voir le lecteur",false,()->run("focus",0));

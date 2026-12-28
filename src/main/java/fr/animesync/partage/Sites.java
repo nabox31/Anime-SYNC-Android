@@ -14,7 +14,7 @@ final class Sites {
     }
 
     static boolean voir(String url) {
-        return host(url).matches("(?:(?:www|v[0-9]+)\\.)?(?:voiranime\\.(?:com|tv|to)|voir-anime\\.to)");
+        return VoiranimePage.domain(host(url)) || host(url).matches("(?:(?:www|v[0-9]+)\\.)?(?:voiranime\\.(?:com|tv|to)|voir-anime\\.to)");
     }
 
     static String name(String url) {
@@ -24,6 +24,8 @@ final class Sites {
     }
 
     static String canonical(String url) {
+        VoiranimePage.Route route=VoiranimePage.route(url);
+        if(route!=null)return route.url;
         if(sama(url) && host(url).endsWith(".to") && ShareLink.resolve(url,1)!=null)
             return "https://anime-sama.tv"+URI.create(url).getRawPath();
         return url;
