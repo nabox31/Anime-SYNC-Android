@@ -4,44 +4,113 @@ import android.graphics.*;
 import android.os.*;
 import android.util.LruCache;
 import android.widget.ImageView;
-import java.io.InputStream;
+import java.io.*;
 import java.lang.ref.WeakReference;
 import java.net.*;
+import java.security.*;
 import java.util.*;
 import java.util.concurrent.*;
 
 final class Posters {
-    private final ExecutorService pool=Executors.newFixedThreadPool(3);
-    private final Handler ui=new Handler(Looper.getMainLooper());
-    private final Map<String,List<WeakReference<ImageView>>> waiting=new HashMap<>();
-    private final LruCache<String,Bitmap> images=new LruCache<String,Bitmap>(4*1024*1024){
-        protected int sizeOf(String key,Bitmap image){return image.getByteCount();}
+    private static final long DISK_LIMIT=48*1024*1024;
+    private static final ExecutorService pool=Executors.newFixedThreadPool(3);
+    private static final Handler ui=new Handler(Looper.getMainLooper());
+    private static final LruCache<String,Bitmap> images=new LruCache<String,Bitmap>(12*1024*1024) {
+        protected int sizeOf(String key,Bitmap image) { return image.getByteCount(); }
     };
-    void load(String url,ImageView view){
-        if(!url.startsWith("https://cdn.myanimelist.net/") && !url.startsWith("https://s4.anilist.co/") && !url.startsWith("https://s.anilist.co/"))return;
+    private final Map<String,List<WeakReference<ImageView>>> waiting=new HashMap<>();
+    private volatile boolean closed;
+
+    void load(String url,ImageView view) {
+        if (closed || !(url.startsWith("https://cdn.myanimelist.net/") || url.startsWith("https://s4.anilist.co/")
+                || url.startsWith("https://s.anilist.co/"))) return;
+        view.setTag(url);
         Bitmap cached=images.get(url);
-        if(cached!=null){view.setImageBitmap(cached);return;}
+        if (cached!=null) { view.setImageBitmap(cached); return; }
         List<WeakReference<ImageView>> views=waiting.get(url);
-        if(views!=null){views.add(new WeakReference<>(view));return;}
-        views=new ArrayList<>();views.add(new WeakReference<>(view));waiting.put(url,views);
+        if (views!=null) { views.add(new WeakReference<>(view)); return; }
+        views=new ArrayList<>();
+        views.add(new WeakReference<>(view));
+        waiting.put(url,views);
+        File folder=new File(view.getContext().getCacheDir(),"posters");
         pool.execute(()->{
-            Bitmap bitmap=null;HttpURLConnection connection=null;
-            try{
-                connection=(HttpURLConnection)new URL(url).openConnection();
-                connection.setInstanceFollowRedirects(false);connection.setConnectTimeout(5000);connection.setReadTimeout(5000);
-                if(connection.getResponseCode()==200)try(InputStream input=connection.getInputStream()){
-                    BitmapFactory.Options options=new BitmapFactory.Options();options.inSampleSize=2;
-                    bitmap=BitmapFactory.decodeStream(input,null,options);
-                }
-            }catch(java.io.IOException ignored){}finally{if(connection!=null)connection.disconnect();}
-            Bitmap result=bitmap;
+            if (closed) return;
+            Bitmap result=fetch(folder,url);
             ui.post(()->{
                 List<WeakReference<ImageView>> targets=waiting.remove(url);
-                if(targets==null||result==null)return;
+                if (targets==null || result==null) return;
                 images.put(url,result);
-                for(WeakReference<ImageView> target:targets){ImageView image=target.get();if(image!=null)image.setImageBitmap(result);}
+                for (WeakReference<ImageView> target:targets) {
+                    ImageView image=target.get();
+                    if (image!=null && url.equals(image.getTag())) image.setImageBitmap(result);
+                }
             });
         });
     }
-    void close(){waiting.clear();pool.shutdownNow();images.evictAll();}
+
+    private Bitmap fetch(File folder,String url) {
+        HttpURLConnection connection=null;
+        File tmp=null;
+        try {
+            folder.mkdirs();
+            byte[] digest=MessageDigest.getInstance("SHA-256").digest(url.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            File file=new File(folder,android.util.Base64.encodeToString(digest,android.util.Base64.URL_SAFE | android.util.Base64.NO_WRAP | android.util.Base64.NO_PADDING)+".art");
+            if (file.isFile()) {
+                Bitmap saved=decode(file);
+                if (saved!=null) {
+                    file.setLastModified(System.currentTimeMillis());
+                    return saved;
+                }
+            }
+            connection=(HttpURLConnection)new URL(url).openConnection();
+            connection.setInstanceFollowRedirects(false);
+            connection.setConnectTimeout(5000);
+            connection.setReadTimeout(7000);
+            if (connection.getResponseCode()!=200) return null;
+            tmp=File.createTempFile("img",".tmp",folder);
+            try (InputStream input=connection.getInputStream();FileOutputStream stream=new FileOutputStream(tmp)) {
+                byte[] buffer=new byte[16384];
+                int n;
+                while ((n=input.read(buffer))!=-1) {
+                    if (closed || tmp.length()+n>5_000_000) return null;
+                    stream.write(buffer,0,n);
+                }
+            }
+            Bitmap image=decode(tmp);
+            if (image!=null && tmp.renameTo(file)) prune(folder);
+            return image;
+        } catch (IOException|NoSuchAlgorithmException ignored) {
+            return null;
+        } finally {
+            if (tmp!=null) tmp.delete();
+            if (connection!=null) connection.disconnect();
+        }
+    }
+
+    private static Bitmap decode(File file) {
+        BitmapFactory.Options options=new BitmapFactory.Options();
+        options.inJustDecodeBounds=true;
+        BitmapFactory.decodeFile(file.getPath(),options);
+        if (options.outWidth<=0 || options.outHeight<=0) return null;
+        options.inJustDecodeBounds=false;
+        options.inSampleSize=1;
+        while (Math.max(options.outWidth,options.outHeight)/options.inSampleSize>1300) options.inSampleSize*=2;
+        return BitmapFactory.decodeFile(file.getPath(),options);
+    }
+
+    private static synchronized void prune(File folder) {
+        File[] files=folder.listFiles((dir,name)->name.endsWith(".art"));
+        if (files==null) return;
+        long used=0;
+        for (File file:files) used+=file.length();
+        if (used<=DISK_LIMIT) return;
+        Arrays.sort(files,Comparator.comparingLong(File::lastModified));
+        for (File file:files) {
+            long length=file.length();
+            if (file.delete()) used-=length;
+            if (used<=DISK_LIMIT*3/4) break;
+        }
+    }
+
+    void close() { closed=true; waiting.clear(); }
 }
