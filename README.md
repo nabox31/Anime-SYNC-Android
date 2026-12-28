@@ -4,6 +4,14 @@ Une bibliothèque Android pour découvrir des animés, suivre ses épisodes et o
 
 **[Télécharger l’APK 2.1.0](https://github.com/nabox31/Anime-SYNC-Android/releases/download/partage-v2.1.0/Anime-SYNC-Partage-2.1.0.apk)** · [Notes de version](https://github.com/nabox31/Anime-SYNC-Android/releases/tag/partage-v2.1.0) · [Archives](https://github.com/nabox31/Anime-SYNC-Android/releases)
 
+<p>
+  <img src="docs/atelier-catalogue.png" alt="Accueil de nuit avec reprise de Frieren et affiches du catalogue" width="31%">
+  <img src="docs/atelier-partage.png" alt="Formulaire de partage avec épisode prérempli" width="31%">
+  <img src="docs/atelier-bilan.png" alt="Objectif de la semaine et statistiques" width="31%">
+</p>
+
+*Captures de la 2.1.0 sur émulateur Android 8 avec une collection de démonstration et les affiches AniList en cache.*
+
 ## Installation et transfert
 
 Android 8 ou plus récent. La seule permission déclarée est l’accès à Internet. L’édition Partage utilise le bouton **Partager** de ton navigateur. L’installation ne nécessite aucun service d’accessibilité.
