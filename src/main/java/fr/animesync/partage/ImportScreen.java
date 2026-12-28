@@ -10,35 +10,72 @@ public class ImportScreen extends StudioScreen {
     private EditText title,season,number;
     private static String value(CharSequence s){return s==null?"":s.toString();}
     static String address(Intent intent){
-        String url=ShareLink.extract(intent.getCharSequenceExtra(Intent.EXTRA_TEXT));
+        String url=ShareLink.single(intent.getCharSequenceExtra(Intent.EXTRA_TEXT));
         if(!url.isEmpty())return url;
         ClipData clip=intent.getClipData();
         if(clip!=null && clip.getItemCount()==1){
             ClipData.Item item=clip.getItemAt(0);
-            url=ShareLink.extract(item.getText());
-            if(url.isEmpty() && item.getUri()!=null)url=ShareLink.extract(item.getUri().toString());
+            url=ShareLink.single(item.getText());
+            if(url.isEmpty() && item.getUri()!=null)url=ShareLink.single(item.getUri().toString());
         }
-        if(url.isEmpty() && intent.getData()!=null)url=ShareLink.extract(intent.getDataString());
+        if(url.isEmpty() && intent.getData()!=null)url=ShareLink.single(intent.getDataString());
         return url;
     }
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         String url=address(getIntent());
+        int id=ShareLink.catalogue(url);
+        if (id!=0) {
+            startActivity(new Intent(this,AnimeDetail.class).putExtra(id>0?"id":"mal",Math.abs(id)));
+            finish();
+            return;
+        }
         Episode ep=url.isEmpty()?null:ShareLink.resolve(url,0);
         Episode show=ep==null && !url.isEmpty()?ShareLink.resolve(url,1):ep;
         boolean shared=Intent.ACTION_SEND.equals(getIntent().getAction());
+        toolbar(shared?"Partage":"Ajouter un épisode");
         ScrollView scroll=new ScrollView(this);page.addView(scroll);
         LinearLayout form=new LinearLayout(this);form.setOrientation(1);form.setFocusableInTouchMode(true);scroll.addView(form);
-        
-        Atelier.chapter(form,"記入",shared?"Épisode partagé":"Ajouter un épisode",103);
+
+        ui.chapter(form,shared?"Épisode partagé":"Nouvelle lecture",100);
         text(form,show!=null?(ep!=null?"Vérifie l’épisode avant de l’ajouter.":"Le lien indique la saison. Quel épisode as-tu regardé ?"):
-            (shared?"Ce partage ne contient pas de lien reconnu. Tu peux compléter la fiche ici.":"Renseigne la série et ta progression."),16,PALE);
+            (shared?"Ce partage ne contient pas de lien reconnu. Tu peux compléter la fiche ici.":"Renseigne la série et ta progression."),16,ui.muted);
         String subject=value(getIntent().getCharSequenceExtra(Intent.EXTRA_SUBJECT)).trim();
         if(subject.length()>150 || subject.contains("://"))subject="";
-        text(form,"Série",16,WHITE);
+        text(form,"Série",16,ui.ink);
         title=field(form,"Titre de l’animé",show==null?subject:show.title,101,InputType.TYPE_CLASS_TEXT);
-        text(form,"Saison",16,WHITE);season=field(form,"Saison",show==null?"1":""+show.season,102,2);
-        text(form,"Épisode vu",16,WHITE);number=field(form,"Numéro d’épisode",ep==null?"":""+ep.number,103,2);
+        java.util.List<org.json.JSONObject> rows=Shelf.local(this);
+        rows.sort((a,b)->Long.compare(b.optLong("updated"),a.optLong("updated")));
+        if (!rows.isEmpty()) button(form,"Choisir dans ma collection",false,()->{
+            String[] options=new String[rows.size()];
+            for (int i=0;i<rows.size();i++) {
+                org.json.JSONObject row=rows.get(i);
+                options[i]=row.optString("title")+"  ·  S"+row.optInt("season")+"  ·  Ép. "+row.optInt("number");
+            }
+            new android.app.AlertDialog.Builder(this).setTitle("Choisir une saison").setItems(options,(d,i)->{
+                org.json.JSONObject row=rows.get(i);
+                title.setText(row.optString("title"));
+                season.setText(""+row.optInt("season"));
+                if (ep==null) number.setText(CollectionData.canAdvance(row)?""+(row.optInt("number")+1):"");
+            }).show();
+        });
+        LinearLayout fields=line(form);
+        LinearLayout left=column(),right=column();
+        fields.addView(left);expand(left);
+        fields.addView(new android.widget.Space(this),dp(12),1);
+        fields.addView(right);expand(right);
+        text(left,"Saison",16,ui.ink);
+        season=field(left,"Saison",show==null?"1":""+show.season,102,2);
+        text(right,"Épisode vu",16,ui.ink);
+        number=field(right,"Épisode",ep==null?"":""+ep.number,103,2);
+        if (ep==null && show!=null) {
+            org.json.JSONObject row=Shelf.read(this).seasons.get(CollectionData.key(show.title,show.season));
+            if (row!=null && CollectionData.canAdvance(row)) {
+                number.setText(""+(row.optInt("number")+1));
+                text(form,"Proposition d’après ta collection. Vérifie le numéro.",14,ui.accent);
+            }
+        }
+        gap(form,14);
         button(form,"Enregistrer l’épisode",true,()->save(false));
         button(form,"Enregistrer et ouvrir le catalogue",false,()->save(true));
         button(form,"Annuler",false,this::finish);
@@ -47,6 +84,10 @@ public class ImportScreen extends StudioScreen {
         String name=title.getText().toString().trim();
         if(name.isEmpty()||name.length()>150){title.setError("Entre un titre de 1 à 150 caractères.");title.requestFocus();return;}
         int s=positive(season,3),n=positive(number,4);if(s==0||n==0)return;
+        org.json.JSONObject row=Shelf.read(this).seasons.get(CollectionData.key(name,s));
+        if (row!=null && row.optInt("total")>0 && n>row.optInt("total")) {
+            number.setError("Cette saison comporte "+row.optInt("total")+" épisodes.");return;
+        }
         Journal.record(this,new Episode(name,s,n),false);
         Toast.makeText(this,name+" · Épisode "+n+" enregistré",Toast.LENGTH_SHORT).show();
         if(browse)startActivity(new Intent(this,LibraryScreen.class));

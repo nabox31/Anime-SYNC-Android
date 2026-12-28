@@ -11,7 +11,7 @@ import java.security.SecureRandom;
 import java.util.*;
 
 final class Mal {
-    static final String REDIRECT="fr.animesync.partage://oauth/callback", API="https://api.myanimelist.net/v2/";
+    static final String REDIRECT="fr.animesync.atelier://oauth/callback", API="https://api.myanimelist.net/v2/";
     static SharedPreferences prefs(Context c){return c.getSharedPreferences("mal",Context.MODE_PRIVATE);}
     static String random(){byte[] bytes=new byte[48];new SecureRandom().nextBytes(bytes);return Base64.encodeToString(bytes,Base64.URL_SAFE|Base64.NO_WRAP|Base64.NO_PADDING);}
     static Uri login(Context c,String client){
@@ -53,10 +53,14 @@ final class Mal {
     static String normalize(String s){return s.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+"," ").trim();}
     private static String access(Context c)throws Exception {
         SharedPreferences p=prefs(c);
-        if(!p.contains("access"))throw new Exception("Connecte ton compte depuis l’onglet Compte.");
+        if(!p.contains("access"))throw new Exception("Connecte ton compte depuis Espace → Réglages.");
         if(p.getLong("expires",0)<System.currentTimeMillis()+60000)
             tokens(p,p.getString("client",""),form("grant_type","refresh_token","client_id",p.getString("client",""),"refresh_token",p.getString("refresh","")));
         return p.getString("access","");
+    }
+    static long lastUpdate(String date) {
+        try { return java.time.OffsetDateTime.parse(date).toInstant().toEpochMilli(); }
+        catch (java.time.DateTimeException ignored) {return 0;}
     }
     static synchronized JSONArray collection(Context c)throws Exception {
         String token=access(c);
@@ -70,6 +74,7 @@ final class Mal {
                 result.put(new JSONObject().put("title",node.getString("title")).put("id",node.getInt("id"))
                     .put("status",Shelf.status(ls.optString("status"))).put("number",ls.optInt("num_episodes_watched"))
                     .put("total",node.optInt("num_episodes")).put("score",ls.optInt("score"))
+                    .put("updated",lastUpdate(ls.optString("updated_at")))
                     .put("image",pic==null?"":pic.optString("medium")));
             }
             if(data.length()==0 || page.optJSONObject("paging")==null || !page.getJSONObject("paging").has("next"))break;

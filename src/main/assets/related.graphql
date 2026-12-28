@@ -1,0 +1,20 @@
+query Fiche($id:Int, $mal:Int){
+  Media(id:$id, idMal:$mal, type:ANIME, isAdult:false) {
+    ...Anime
+    relations { edges { relationType node { ...Neighbour } } }
+    recommendations(perPage:8,sort:RATING_DESC) {
+      nodes { mediaRecommendation { ...Neighbour } }
+    }
+  }
+}
+fragment Neighbour on Media {
+  id idMal isAdult type title { romaji english native } coverImage { large color }
+  format episodes duration genres averageScore seasonYear bannerImage
+}
+fragment Anime on Media {
+  id idMal isAdult type title { romaji english native } coverImage { large color } bannerImage
+  format status episodes duration genres averageScore seasonYear description(asHtml:false)
+  studios(isMain:true) { nodes { name } }
+  trailer { site id }
+  nextAiringEpisode { episode airingAt }
+}
