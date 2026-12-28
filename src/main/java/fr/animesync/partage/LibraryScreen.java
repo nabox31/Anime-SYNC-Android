@@ -242,23 +242,24 @@ public class LibraryScreen extends StudioScreen {
                 .setPositiveButton("Voir la fiche",(d,w)->startActivity(new Intent(this,AnimeDetail.class).putExtra("mal",row.optInt("id"))))
                 .setNegativeButton("Fermer",null);
         } else {
-            String[] options={row.has("media")?"Ouvrir la fiche":"Associer une fiche AniList",
+            String[] options={PlaybackScreen.action(row),row.has("media")?"Ouvrir la fiche":"Associer une fiche AniList",
                 "Valider l’épisode suivant","Corriger ma progression","Changer de statut",
                 row.optBoolean("favorite")?"Retirer des favoris":"Ajouter aux favoris",
                 "Classer dans un dossier","Retirer de la collection"};
             dialog.setItems(options,(d,i)->{
                 switch (i) {
-                    case 0:
+                    case 0: PlaybackScreen.watch(this,row.optJSONObject("media"),row);break;
+                    case 1:
                         if (row.has("media")) open(row.optJSONObject("media"));
                         else startActivity(new Intent(this,Explore.class).putExtra("query",row.optString("title")).putExtra("attach",key));
                         break;
-                    case 1: confirmNext(row,this::reload); break;
-                    case 2: edit(row,true); break;
-                    case 3: new AlertDialog.Builder(this).setTitle("Statut de la saison")
+                    case 2: confirmNext(row,this::reload); break;
+                    case 3: edit(row,true); break;
+                    case 4: new AlertDialog.Builder(this).setTitle("Statut de la saison")
                         .setItems(Shelf.STATES,(s,j)->{Shelf.edit(this,row,"status",Shelf.STATES[j]);reload();}).show(); break;
-                    case 4: Shelf.edit(this,row,"favorite",!row.optBoolean("favorite"));reload();break;
-                    case 5: edit(row,false);break;
-                    case 6: new AlertDialog.Builder(this).setTitle("Retirer la saison ?")
+                    case 5: Shelf.edit(this,row,"favorite",!row.optBoolean("favorite"));reload();break;
+                    case 6: edit(row,false);break;
+                    case 7: new AlertDialog.Builder(this).setTitle("Retirer la saison ?")
                         .setMessage("La progression de cette saison sera retirée du téléphone. Le journal et le carnet seront conservés.")
                         .setNegativeButton("Annuler",null).setPositiveButton("Retirer",(a,w)->{
                             Shelf.update(this,data->data.seasons.remove(key));

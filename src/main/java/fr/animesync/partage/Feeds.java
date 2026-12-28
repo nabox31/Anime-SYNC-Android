@@ -72,6 +72,10 @@ final class Feeds {
         } finally { conn.disconnect(); }
     }
 
+    static JSONObject platforms(Context c,int id) throws Exception {
+        return query(c,"playback.graphql",new JSONObject().put("id",id)).getJSONObject("Media");
+    }
+
     static JSONObject load(Context c,boolean agenda,JSONObject vars) throws Exception {
         JSONObject feed=query(c,agenda?"agenda.graphql":"explore.graphql",vars).getJSONObject("Page");
         JSONArray raw=feed.getJSONArray(agenda?"airingSchedules":"media");

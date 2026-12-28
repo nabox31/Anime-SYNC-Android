@@ -42,7 +42,7 @@ final class Episode {
                     url.getUserInfo() != null || (url.getPort() != -1 && url.getPort() != 443)) return null;
             String host = url.getHost().toLowerCase(Locale.ROOT);
             String path = url.getRawPath();
-            if (host.matches("(?:www\\.)?anime-sama\\.tv")) {
+            if (host.matches("(?:www\\.)?anime-sama\\.(?:tv|to)")) {
                 if (selected.size() != 1) return null;
                 boolean compact = path.isEmpty() || path.equals("/");
                 Matcher m = compact ? TITLE.matcher(webTitle) : SAMA.matcher(path);
