@@ -9,9 +9,14 @@
  <activity android:name="fr.animesync.partage.Explore" android:exported="true">
  <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
  </activity>
+ <activity android:name="fr.animesync.partage.SiteScreen" android:exported="false"
+     android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"/>
+ <activity android:name="fr.animesync.partage.PlaybackScreen" android:exported="false"
+     android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
+     android:windowSoftInputMode="stateHidden|adjustResize"/>
  <activity android:name="fr.animesync.partage.AnimeDetail" android:exported="false"/>
  <activity android:name="fr.animesync.partage.LibraryScreen" android:exported="false"/>
- <activity android:name="fr.animesync.partage.ImportScreen" android:exported="true" android:label="Anime-SYNC Atelier">
+ <activity android:name="fr.animesync.partage.ImportScreen" android:exported="true" android:launchMode="singleTask" android:label="Anime-SYNC Atelier">
  <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/*"/></intent-filter>
  </activity>
 </application></manifest>
