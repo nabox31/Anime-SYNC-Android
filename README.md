@@ -2,15 +2,23 @@
 
 Une bibliothèque Android pour découvrir des animés, regarder et suivre ses épisodes et organiser sa semaine. Toute la collection locale fonctionne sans compte.
 
-**[Télécharger l’APK 2.3.0](https://github.com/nabox31/Anime-SYNC-Android/releases/download/partage-v2.3.0/Anime-SYNC-Partage-2.3.0.apk)** · [Notes de version](https://github.com/nabox31/Anime-SYNC-Android/releases/tag/partage-v2.3.0) · [Archives](https://github.com/nabox31/Anime-SYNC-Android/releases)
+**[Télécharger l’APK 2.4.0](https://github.com/nabox31/Anime-SYNC-Android/releases/download/partage-v2.4.0/Anime-SYNC-Partage-2.4.0.apk)** · [Notes de version](https://github.com/nabox31/Anime-SYNC-Android/releases/tag/partage-v2.4.0) · [Archives](https://github.com/nabox31/Anime-SYNC-Android/releases)
 
 <p>
   <img src="docs/atelier-catalogue.png" alt="Accueil de nuit avec reprise de Frieren et affiches du catalogue" width="31%">
-  <img src="docs/atelier-auto-230.png" alt="Choix de la lecture auto, de la VF et du lecteur web" width="31%">
-  <img src="docs/atelier-video-230.png" alt="Mire de test MP4 dans le lecteur Android après une erreur de la première source" width="31%">
+  <img src="docs/atelier-reprise-240.png" alt="Carte de reprise de Firefly Wedding avec langue et temps écoulé" width="31%">
+  <img src="docs/atelier-minuteur-240.png" alt="Minuteur de sommeil en minutes ou en nombre d’épisodes" width="31%">
 </p>
 
-*Captures sur émulateur Android 8. Accueil en 2.1.0 avec une collection de démonstration. Sélection et lecture en 2.3.0 avec une copie de la page de Firefly Wedding et une mire vidéo locale.*
+*Captures sur émulateur Android 8. Catalogue de démonstration en 2.1.0, reprise et minuteur en 2.4.0 avec une page enregistrée de Firefly Wedding et une mire vidéo locale.*
+
+## Reprendre un épisode et programmer l’arrêt
+
+- **Découvrir → Tendances** affiche la dernière lecture inachevée d’un épisode de `voiranime.rip` lu dans le lecteur Android. Touche **Reprendre** pour recharger la page et retrouver ta position. Pas besoin d’épingler la saison.
+- **Options** ou **Tout voir** permet de retirer une reprise ou d’en choisir une autre. L’accueil garde au maximum huit saisons. Dans **Espace → Réglages → Reprises**, tu peux masquer la liste et suspendre les ajouts, ou la vider sans effacer les positions.
+- **Minuteur** dans le lecteur propose 15, 30, 45, 60 ou 90 minutes. Dans le lecteur Android, tu peux aussi choisir l’arrêt après un, deux ou trois épisodes, épisode en cours inclus. Pour lancer la suite automatiquement, active **Enchaîner**. Le minuteur reste lié à cet écran de lecture.
+- Quand la suite est disponible, un décompte de six secondes te laisse choisir **Lire maintenant** ou **Annuler**. Quitter l’écran interrompt le décompte.
+- **Qualité** mémorise une préférence automatique, 480p, 720p ou 1080p selon les pistes proposées. **+ 90 s** avance dans les vidéos qui permettent le déplacement.
 
 ## Lire un épisode de Voiranime dans Atelier
 
@@ -25,7 +33,7 @@ Une bibliothèque Android pour découvrir des animés, regarder et suivre ses é
 
 Le partage charge la page de l’épisode. Les hébergeurs sont contactés après ton choix. Le mode auto commence par les liens vidéo directs, puis privilégie le dernier hébergeur qui a affiché une image. Il essaie les autres dans l’ordre du site. Deux modes qui partagent une même adresse restent visibles dans la liste manuelle, mais le mode auto analyse cette adresse une seule fois.
 
-La recherche est limitée à six adresses distinctes, deux variantes par lecteur et une requête de découverte à la fois. Les adresses de flux restent en mémoire pendant la lecture. Pour la reprise, l’appli conserve le nom du dernier hébergeur qui a affiché une image et la position de lecture. Si tu épingles une saison, elle mémorise aussi les pages d’épisodes annoncées par le site, sans leurs paramètres. Aucun script tiers ne s’exécute pendant la détection. Le mode **Web** charge le cadre du lecteur choisi et ses scripts, sans interface JavaScript vers Android.
+La recherche est limitée à six adresses distinctes, deux variantes par lecteur et une requête de découverte à la fois. Les adresses de flux restent en mémoire pendant la lecture. Pour la reprise, l’appli conserve le nom du dernier hébergeur qui a affiché une image et la position de lecture. La liste de l’accueil contient le titre, la page d’épisode sans paramètres, la position et la durée. Elle reste sur le téléphone. Si tu épingles une saison, elle mémorise aussi les pages d’épisodes annoncées par le site, sans leurs paramètres. Aucun script tiers ne s’exécute pendant la détection. Le mode **Web** charge le cadre du lecteur choisi et ses scripts, sans interface JavaScript vers Android.
 
 Le lecteur prend en charge les flux HLS et DASH et les fichiers vidéo compatibles avec l’appareil. Une adresse peut expirer ou nécessiter une session sur le site. L’application ne fournit aucun flux, ne débloque pas les contenus protégés et ne garantit pas la disponibilité d’un épisode. Utilise des sources auxquelles tu as accès. **Marquer comme vu** reste une action manuelle.
 
@@ -47,12 +55,12 @@ Les liens collés sont traités à la demande. L’analyse statique lit les bali
 
 Android 8 ou plus récent. L’application utilise Internet et l’état de la connexion réseau. Aucun accès général aux fichiers ni service d’accessibilité n’est requis.
 
-**Depuis Atelier 2.1.0, 2.2.0 ou 2.2.1**, installe la 2.3.0 par-dessus la version existante. Ces versions ont le même identifiant et la même signature.
+**Depuis Atelier 2.1.0, 2.2.0, 2.2.1 ou 2.3.0**, installe la 2.4.0 par-dessus la version existante. Ces versions ont le même identifiant et la même signature.
 
 **Depuis la 2.0.0**, garde l’ancienne application pendant le transfert. La signature ayant changé avec la 2.1.0, les versions Atelier utilisent une installation séparée sous l’identifiant `fr.animesync.atelier`.
 
 1. Dans la 2.0.0, ouvre **Mon espace → Exporter ma collection en JSON**. Enregistre le fichier dans tes documents.
-2. Installe l’APK 2.3.0, puis ouvre **Espace → Bilan → Importer une sauvegarde JSON**.
+2. Installe l’APK 2.4.0, puis ouvre **Espace → Bilan → Importer une sauvegarde JSON**.
 3. Vérifie le nombre de saisons et valide la fusion. Contrôle les favoris, la progression et le carnet avant de retirer une ancienne version.
 
 Le fichier contient tes saisons, ton journal et ton carnet. Il ne contient aucun jeton de connexion. Lors d’une fusion, l’application garde la progression la plus avancée de chaque saison, réunit les favoris et conserve les notes locales en cas de conflit. Elle accepte les exports JSON de version 1 jusqu’à 16 Mo. Le journal conserve les 1 000 derniers épisodes distincts.

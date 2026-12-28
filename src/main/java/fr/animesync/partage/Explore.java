@@ -133,17 +133,109 @@ public class Explore extends StudioScreen {
         drawFeed();
     }
 
+    private void resumeCard(PlayHistory.Item item,int count) {
+        NightSky art=new NightSky(this);
+        LinearLayout caption=column();
+        FrameLayout hero=new FrameLayout(this) {
+            @Override protected void onMeasure(int widthSpec,int heightSpec) {
+                // In a ScrollView the print's intrinsic height must not stretch the card.
+                measureChild(caption,widthSpec,heightSpec);
+                setMeasuredDimension(caption.getMeasuredWidth(),caption.getMeasuredHeight());
+                art.measure(MeasureSpec.makeMeasureSpec(getMeasuredWidth(),MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(getMeasuredHeight(),MeasureSpec.EXACTLY));
+            }
+        };
+        hero.setBackground(panel(Atelier.INK,18));
+        hero.setClipToOutline(true);
+        resume.addView(hero,new LinearLayout.LayoutParams(-1,-2));
+        hero.addView(art,-1,-1);
+        caption.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{0xfa10252a,0xd716292d,0x990e1f29}));
+        caption.setPadding(dp(16),dp(4),dp(12),dp(14));
+        hero.addView(caption,-1,-2);
+        LinearLayout row=line(caption);
+        TextView tag=text(row,"REPRENDRE",12,0xffffbf99);
+        tag.setLetterSpacing(0.13f);
+        expand(tag);
+        Button more=chip(row,count>1?"Tout voir  ·  "+count:"Options",false,this::recentList);
+        more.setTextColor(Atelier.CREAM);
+        more.setBackground(panel(0x00000000,8));
+        more.setPadding(dp(8),0,dp(6),0);
+        more.setContentDescription("Gérer les reprises");
+        LinearLayout details=line(caption);
+        LinearLayout stack=column();
+        details.addView(stack);
+        expand(stack);
+        stack.setPadding(0,0,dp(8),0);
+        TextView name=text(stack,item.title,23,Atelier.CREAM);
+        name.setMaxLines(2);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        text(stack,item.detail(),13,0xffe6ece9);
+        TextView play=text(details,"▶",21,Atelier.CREAM);
+        play.setGravity(Gravity.CENTER);
+        play.setBackground(panel(Atelier.VERMILION,26));
+        play.setPadding(dp(3),0,0,0);
+        play.setLayoutParams(new LinearLayout.LayoutParams(dp(50),dp(50)));
+        gap(caption,10);
+        LinearLayout timeline=line(caption);
+        if(item.duration>0) {
+            ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+            bar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffffad82));
+            bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0x61faf6ec));
+            bar.setProgress(item.percent());
+            timeline.addView(bar,new LinearLayout.LayoutParams(0,dp(9),1));
+        }
+        TextView time=text(timeline,PlayHistory.time(item.position)+(item.duration>0?"  /  "+PlayHistory.time(item.duration):""),12,Atelier.CREAM);
+        time.setPadding(item.duration>0?dp(12):0,0,dp(5),0);
+        hero.setContentDescription("Reprendre "+item.title+" · "+item.detail()+" à "+PlayHistory.time(item.position));
+        hero.setFocusable(true);
+        hero.setOnClickListener(v->PlaybackScreen.resume(this,item,collection));
+        gap(resume,10);
+    }
+
+    private void recentList() {
+        List<PlayHistory.Item> recent=PlayHistory.read(this);
+        LinearLayout box=column();
+        box.setPadding(dp(18),0,dp(12),0);
+        ScrollView scroll=new ScrollView(this);
+        scroll.addView(box);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Reprendre la lecture")
+            .setView(scroll).setNegativeButton("Fermer",null).create();
+        for(PlayHistory.Item item:recent) {
+            LinearLayout row=line(box);
+            LinearLayout caption=column();
+            row.addView(caption);
+            expand(caption);
+            text(caption,item.title,16,ui.ink).setTypeface(Typeface.DEFAULT_BOLD);
+            text(caption,item.detail()+"  ·  "+PlayHistory.time(item.position),13,ui.muted);
+            caption.setMinimumHeight(dp(58));
+            caption.setOnClickListener(v->{dialog.dismiss();PlaybackScreen.resume(this,item,collection);});
+            Button hide=chip(row,"Retirer",false,()->{
+                PlayHistory.forget(this,item.episode().key());
+                box.removeView(row);
+                resumeRow();
+                if(box.getChildCount()==0)dialog.dismiss();
+            });
+            hide.setContentDescription("Retirer "+item.title+" des reprises");
+        }
+        dialog.show();
+    }
+
     private void resumeRow() {
         resume.removeAllViews();
-        if (filter.mode!=0 || filter.filtered()) return;
+        if (filter.mode!=0 || filter.filtered() || getIntent().hasExtra("attach")) return;
+        List<PlayHistory.Item> recent=settings.getBoolean("privatePlayback",false)?
+            Collections.emptyList():PlayHistory.read(this);
+        if(!recent.isEmpty())resumeCard(recent.get(0),recent.size());
         List<JSONObject> watching=new ArrayList<>();
         for (JSONObject row:collection.seasons.values()) {
+            if(!recent.isEmpty() && recent.get(0).seasonKey().equals(CollectionData.key(row)))continue;
             if ("En cours".equals(row.optString("status")) && CollectionData.canAdvance(row)) watching.add(row);
         }
         if (watching.isEmpty()) return;
         watching.sort((a,b)->Long.compare(b.optLong("updated"),a.optLong("updated")));
         LinearLayout lane=rail(resume);
-        for (JSONObject row:watching) {
+        for (JSONObject row:watching.subList(0,Math.min(watching.size(),12))) {
             LinearLayout block=new LinearLayout(this);
             block.setGravity(Gravity.CENTER_VERTICAL);
             block.setBackground(panel(ui.wash,14));
@@ -159,6 +251,8 @@ public class Explore extends StudioScreen {
             label.setEllipsize(TextUtils.TruncateAt.END);
             label.setTypeface(Typeface.DEFAULT_BOLD);
             text(info,"À suivre   ·   S"+row.optInt("season")+"   Ép. "+(row.optInt("number")+1),13,ui.accent);
+            Button watch=chip(block,"▶",true,()->PlaybackScreen.watch(this,media,row));
+            watch.setContentDescription("Regarder "+name+" · Épisode "+(row.optInt("number")+1));
             icon(block,R.drawable.ic_add,"Valider l’épisode suivant",()->confirmNext(row,()->{
                 collection=Shelf.read(this);
                 resumeRow();

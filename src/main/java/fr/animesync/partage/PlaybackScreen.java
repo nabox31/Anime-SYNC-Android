@@ -5,6 +5,9 @@ import android.content.*;
 import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.text.*;
 import android.view.*;
 import android.view.inputmethod.InputMethodManager;
@@ -29,10 +32,22 @@ public final class PlaybackScreen extends StudioScreen {
             row==null?media.optInt("episodes"):row.optInt("total"),"");
     }
 
+    static void resume(Context context,PlayHistory.Item item,CollectionData data) {
+        JSONObject row=data.seasons.get(item.seasonKey());
+        Episode episode=item.episode();
+        launch(context,row==null?null:row.optJSONObject("media"),episode.title,episode.season,episode.number,
+            row==null?0:row.optInt("total"),item.route.url,true);
+    }
+
     static void launch(Context context,JSONObject media,String name,int season,int number,int total,String urls) {
+        launch(context,media,name,season,number,total,urls,false);
+    }
+
+    private static void launch(Context context,JSONObject media,String name,int season,int number,int total,
+                               String urls,boolean resume) {
         Intent intent=new Intent(context,PlaybackScreen.class)
             .putExtra("title",name).putExtra("season",season).putExtra("number",number)
-            .putExtra("total",total).putExtra("links",urls);
+            .putExtra("total",total).putExtra("links",urls).putExtra("resume",resume);
         if(media!=null) {
             try {
                 JSONObject compact=new JSONObject();
@@ -57,6 +72,14 @@ public final class PlaybackScreen extends StudioScreen {
     private final Map<Integer,String> report=new HashMap<>();
     private boolean chainEpisodes;
     private String nextRequest="";
+    private final SleepTimer sleep=new SleepTimer();
+    private final Handler uiHandler=new Handler(Looper.getMainLooper());
+    private final Runnable timerTick=this::updateTimer;
+    private final Runnable countdown=this::countNext;
+    private String upcoming="";
+    private int seconds;
+    private Button timerButton,qualityButton;
+    private static final int[] HEIGHTS={0,480,720,1080};
     private LinearLayout controls;
     private boolean fullscreen;
     private LinearLayout top,content,options,results,services,transport;
@@ -79,6 +102,7 @@ public final class PlaybackScreen extends StudioScreen {
             catch(JSONException ignored){}
         }
         top=toolbar("Lecteur");
+        timerButton=chip(top,"Minuteur",false,this::chooseTimer);
         chip(top,"Fichier",false,this::chooseFile);
         player=new EpisodePlayer(this);
         embed=new EmbeddedReader(this);
@@ -96,6 +120,8 @@ public final class PlaybackScreen extends StudioScreen {
         int start=state==null?intent.getIntExtra("number",1):state.getInt("episode",1);
         String initial=state==null?intent.getStringExtra("links"):state.getString("episodePage","");
         episode(start,initial);
+        if(state==null && intent.getBooleanExtra("resume",false) && VoiranimePage.route(initial)!=null)
+            nextRequest=initial;
         loadPlatforms();
     }
 
@@ -135,7 +161,9 @@ public final class PlaybackScreen extends StudioScreen {
         controls=rail(content);
         transport=rail(content);
         if(!name.isEmpty())chip(transport,"Marquer comme vu",false,this::mark);
+        qualityButton=chip(transport,qualityLabel(),false,this::qualityDialog);
         chip(transport,"Depuis le début",false,()->{
+            cancelNext();
             player.restart();
             resume.setVisibility(View.GONE);
             toast("Reprise réinitialisée.");
@@ -319,12 +347,20 @@ public final class PlaybackScreen extends StudioScreen {
                     "Sélectionne un lecteur sur la page interactive.");
         }
         drawSources();
-        if(url.equals(nextRequest)) {
-            nextRequest="";
-            VoiranimePage menu=menus.get(url);
-            if(menu!=null && !menu.readers.isEmpty() && hasWindowFocus())begin(menu,null);
-            else playbackStatus("Épisode suivant ouvert. Choisis une source disponible.");
-        }
+        if(url.equals(nextRequest))tryRequested();
+    }
+
+    private void tryRequested() {
+        if(nextRequest.isEmpty() || loading.contains(nextRequest) || !resumed || !hasWindowFocus())return;
+        VoiranimePage menu=menus.get(nextRequest);
+        nextRequest="";
+        if(menu!=null && !menu.readers.isEmpty())begin(menu,null);
+        else playbackStatus("Lecture automatique indisponible. Choisis une source ou actualise la page.");
+    }
+
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if(focused)tryRequested();
     }
 
     private void unpin() {
@@ -588,6 +624,11 @@ public final class PlaybackScreen extends StudioScreen {
         endSession();
         lastAttempt=null;
         webReader=reader;
+        if(sleep.enabled() && !sleep.scheduled()) {
+            sleep.disable();
+            updateTimer();
+            toast("Le mode Web accepte uniquement un minuteur en minutes.");
+        }
         if(!embed.open(reader)) {
             webReader=null;
             playbackStatus("Lecteur web indisponible. Essaie Lecture auto ou la page du site.");
@@ -610,6 +651,7 @@ public final class PlaybackScreen extends StudioScreen {
     }
 
     private void endSession() {
+        cancelNext();
         nextRequest="";
         if(session!=null)session.cancel();
         session=null;
@@ -629,6 +671,7 @@ public final class PlaybackScreen extends StudioScreen {
         controls.removeAllViews();
         if(session.hasNext())chip(controls,"Autre source",true,session::skip);
         chip(controls,"Arrêter",false,this::stopReading);
+        if(session.rendered())skipButton();
         drawSources();
     }
 
@@ -669,13 +712,29 @@ public final class PlaybackScreen extends StudioScreen {
     private void startPlayer(Uri uri,String kind) {
         transport.getChildAt(transport.getChildCount()-1).setVisibility(View.VISIBLE);
         try {
-            player.play(uri,kind);
+            player.play(uri,kind,session==null?null:session.menu.current);
             sizePlayer();
             scroll.scrollTo(0,0);
         } catch(IllegalArgumentException | IllegalStateException e) {playbackError();}
     }
 
-    void firstFrame() {if(session!=null)session.firstFrame();}
+    void firstFrame() {
+        if(session!=null)session.firstFrame();
+        else {
+            controls.removeAllViews();
+            skipButton();
+            chip(controls,"Arrêter",false,this::stopReading);
+        }
+    }
+
+    private void skipButton() {
+        Button skip=chip(controls,"+ 90 s",false,()->player.skip(90));
+        skip.setContentDescription("Avancer de 90 secondes");
+    }
+
+    void saveProgress(VoiranimePage.Route route,long position,long duration) {
+        PlayHistory.record(this,new Episode(name,season,number),route,position,duration);
+    }
 
     void playerReady(String kind) {
         if(session==null)playbackStatus("Lecture · "+kind);
@@ -692,22 +751,117 @@ public final class PlaybackScreen extends StudioScreen {
 
     void playbackEnded() {
         if(session!=null && !session.rendered()) {playbackError();return;}
-        if(session!=null && session.automatic() && chainEpisodes && resumed && hasWindowFocus() &&
-                (total==0 || number<total)) {
-            String next=session.menu.episodes.get(number+1);
-            if(next!=null) {
-                episode(number+1,next);
-                nextRequest=next;
-                return;
-            }
-        }
+        boolean rest=sleep.onEnd(SystemClock.elapsedRealtime());
+        updateTimer();
+        String next=null;
+        if(!rest && session!=null && session.automatic() && chainEpisodes && resumed && hasWindowFocus() &&
+                (total==0 || number<total))next=session.menu.episodes.get(number+1);
         if(session!=null) {
             session.cancel();
             session=null;
             controls.removeAllViews();
             drawSources();
         }
-        playbackStatus("Fin de la vidéo. Tu peux valider l’épisode.");
+        if(rest) {
+            chainEpisodes=false;
+            drawSources();
+            playbackStatus("Minuteur terminé. La lecture s’arrête ici.");
+        } else if(next!=null) {
+            upcoming=next;
+            seconds=6;
+            chip(controls,"Lire maintenant",true,this::startNext);
+            chip(controls,"Annuler",false,()->{
+                cancelNext();
+                playbackStatus("Enchaînement annulé. Tu peux valider l’épisode.");
+            });
+            countNext();
+        } else playbackStatus("Fin de la vidéo. Tu peux valider l’épisode.");
+    }
+
+    private void cancelNext() {
+        uiHandler.removeCallbacks(countdown);
+        if(!upcoming.isEmpty() && controls!=null)controls.removeAllViews();
+        upcoming="";
+    }
+
+    private void countNext() {
+        if(upcoming.isEmpty())return;
+        if(seconds<=0){startNext();return;}
+        playbackStatus("Épisode "+(number+1)+" dans "+seconds+" s");
+        seconds--;
+        uiHandler.postDelayed(countdown,1000);
+    }
+
+    private void startNext() {
+        if(!resumed || !hasWindowFocus() || sleep.expired(SystemClock.elapsedRealtime())) {
+            cancelNext();
+            playbackStatus("Enchaînement interrompu.");
+            return;
+        }
+        String url=upcoming;
+        if(url.isEmpty())return;
+        cancelNext();
+        episode(number+1,url);
+        nextRequest=url;
+    }
+
+    private String qualityLabel() {
+        int limit=settings.getInt("videoHeight",0);
+        return "Qualité  ·  "+(limit==0?"Auto":limit+"p");
+    }
+
+    private void qualityDialog() {
+        String[] labels={"Automatique","480p · Économiser les données","720p · HD","1080p · Full HD"};
+        int selected=0;
+        for(int i=1;i<HEIGHTS.length;i++)if(HEIGHTS[i]==settings.getInt("videoHeight",0))selected=i;
+        new AlertDialog.Builder(this).setTitle("Qualité préférée")
+            .setSingleChoiceItems(labels,selected,(d,i)->{
+                settings.edit().putInt("videoHeight",HEIGHTS[i]).apply();
+                player.configureQuality();
+                qualityButton.setText(qualityLabel());
+                toast("Selon les pistes proposées par la source.");
+                d.dismiss();
+            }).setNegativeButton("Fermer",null).show();
+    }
+
+    private void chooseTimer() {
+        if(!upcoming.isEmpty()) {
+            cancelNext();
+            playbackStatus("Enchaînement interrompu.");
+        }
+        List<String> options=new ArrayList<>();
+        options.add("Désactiver");
+        for(int minutes:SleepTimer.MINUTES)options.add("Dans "+minutes+" minutes");
+        if(webReader==null) {
+            options.add("À la fin de cet épisode");
+            options.add("Après 2 épisodes, celui-ci inclus");
+            options.add("Après 3 épisodes, celui-ci inclus");
+        }
+        new AlertDialog.Builder(this).setTitle("Minuteur de sommeil")
+            .setItems(options.toArray(new String[0]),(d,i)->{
+                if(i==0)sleep.disable();
+                else if(i<=SleepTimer.MINUTES.length)sleep.minutes(SleepTimer.MINUTES[i-1],SystemClock.elapsedRealtime());
+                else sleep.after(i-SleepTimer.MINUTES.length);
+                updateTimer();
+                if(i>SleepTimer.MINUTES.length+1 && !chainEpisodes)
+                    toast("Active aussi Enchaîner pour lancer la suite automatiquement.");
+                else toast(options.get(i));
+            }).setNegativeButton("Fermer",null).show();
+    }
+
+    private void updateTimer() {
+        uiHandler.removeCallbacks(timerTick);
+        long now=SystemClock.elapsedRealtime();
+        if(sleep.expired(now)) {
+            sleep.disable();
+            chainEpisodes=false;
+            stopReading();
+            playbackStatus("Minuteur terminé. Lecture arrêtée.");
+        }
+        timerButton.setText(sleep.label(now));
+        timerButton.setTextColor(sleep.enabled()?ui.accent:ui.ink);
+        timerButton.setContentDescription("Minuteur de sommeil"+(sleep.enabled()?" · "+sleep.label(now):""));
+        if(sleep.scheduled())uiHandler.postDelayed(timerTick,Math.min(30000,sleep.remaining(now)));
     }
 
     void playbackStatus(String status) {
@@ -754,10 +908,16 @@ public final class PlaybackScreen extends StudioScreen {
     @Override protected void onResume() {
         super.onResume();
         resumed=true;
+        updateTimer();
         embed.resume();
+        tryRequested();
     }
     @Override protected void onPause() {
         resumed=false;
+        if(!upcoming.isEmpty()){
+            cancelNext();
+            playbackStatus("Enchaînement interrompu.");
+        }
         nextRequest="";
         if(session!=null && !session.rendered())stopReading();
         player.pause();
@@ -767,6 +927,7 @@ public final class PlaybackScreen extends StudioScreen {
     @Override protected void onDestroy() {
         generation++;
         readers.shutdownNow();
+        uiHandler.removeCallbacksAndMessages(null);
         endSession();
         super.onDestroy();
     }

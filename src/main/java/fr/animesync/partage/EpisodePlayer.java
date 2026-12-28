@@ -12,7 +12,7 @@ import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy.LoadErrorInfo;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.ui.PlayerView;
-import java.util.Locale;
+
 
 /** Positions are shared by alternative encodings of one episode. No URLs are persisted. */
 final class EpisodePlayer {
@@ -22,7 +22,16 @@ final class EpisodePlayer {
     private ExoPlayer current;
     private String key="";
     private long position;
-    private boolean ready,ended;
+    private boolean ready,ended,rendered;
+    private VoiranimePage.Route page;
+    private final Runnable checkpoint=new Runnable() {
+        @Override public void run() {
+            if(current!=null && current.isPlaying()) {
+                remember();
+                view.postDelayed(this,10000);
+            }
+        }
+    };
 
     EpisodePlayer(PlaybackScreen host) {
         this.host=host;
@@ -42,7 +51,7 @@ final class EpisodePlayer {
     }
 
     String time() {
-        return position<1000?"":String.format(Locale.FRANCE,"%d:%02d",position/60000,position/1000%60);
+        return position<1000?"":PlayHistory.time(position);
     }
 
     // Repeating the same expired or forbidden request cannot refresh an episode link.
@@ -56,7 +65,24 @@ final class EpisodePlayer {
         }
     };
 
-    void play(Uri uri,String kind) {
+    void configureQuality() {
+        if(current==null)return;
+        int height=host.settings.getInt("videoHeight",0);
+        current.setTrackSelectionParameters(current.getTrackSelectionParameters().buildUpon()
+            .setMaxVideoSize(Integer.MAX_VALUE,height>0?height:Integer.MAX_VALUE).build());
+    }
+
+    void skip(int seconds) {
+        if(current==null || !current.isCurrentMediaItemSeekable()) {
+            host.toast("Cette vidéo ne permet pas encore le déplacement.");
+            return;
+        }
+        long target=current.getCurrentPosition()+seconds*1000L;
+        long duration=current.getDuration();
+        current.seekTo(Math.max(0,duration>0?Math.min(duration-500,target):target));
+    }
+
+    void play(Uri uri,String kind,VoiranimePage.Route source) {
         stop();
         boolean local="content".equals(uri.getScheme());
         if(!local && VideoLinks.safe(uri.toString()).isEmpty())return;
@@ -67,18 +93,23 @@ final class EpisodePlayer {
             .setAudioAttributes(AudioAttributes.DEFAULT,true)
             .setHandleAudioBecomingNoisy(true).build();
         current=player;
+        page=source;
+        rendered=false;
+        configureQuality();
         view.setVisibility(View.VISIBLE);
         view.setPlayer(player);
         ready=false;
         ended=false;
         player.addListener(new Player.Listener(){
             @Override public void onRenderedFirstFrame() {
-                if(current==player)host.firstFrame();
+                if(current==player){rendered=true;host.firstFrame();}
             }
             @Override public void onIsPlayingChanged(boolean playing) {
                 if(current!=player)return;
                 view.setKeepScreenOn(playing);
-                if(!playing)remember();
+                view.removeCallbacks(checkpoint);
+                if(playing)view.postDelayed(checkpoint,10000);
+                else remember();
             }
             @Override public void onPlaybackStateChanged(int state) {
                 if(current!=player)return;
@@ -88,7 +119,7 @@ final class EpisodePlayer {
                     host.playerReady(kind);
                 } else if(state==Player.STATE_ENDED) {
                     ended=true;
-                    clear();
+                    if(rendered || source==null)clear();
                     host.full(false);
                     host.playbackEnded();
                 }
@@ -110,7 +141,10 @@ final class EpisodePlayer {
 
     void clear() {
         position=0;
-        if(!key.isEmpty())positions.edit().remove(key).apply();
+        if(!key.isEmpty()) {
+            positions.edit().remove(key).apply();
+            PlayHistory.forget(host,key);
+        }
     }
 
     void restart() {
@@ -119,9 +153,14 @@ final class EpisodePlayer {
     }
 
     private void remember() {
-        if(current==null || !ready || ended || current.isCurrentMediaItemLive())return;
-        position=Math.max(0,current.getCurrentPosition());
-        if(!key.isEmpty())positions.edit().putLong(key,position).apply();
+        if(current==null || !ready || !rendered || ended || current.isCurrentMediaItemLive())return;
+        long latest=Math.max(0,current.getCurrentPosition());
+        if(position==latest)return;
+        position=latest;
+        if(!key.isEmpty()) {
+            positions.edit().putLong(key,position).apply();
+            if(page!=null)host.saveProgress(page,position,current.getDuration());
+        }
     }
 
     void pause() {
@@ -134,6 +173,8 @@ final class EpisodePlayer {
         remember();
         ExoPlayer player=current;
         current=null;
+        page=null;
+        view.removeCallbacks(checkpoint);
         view.setPlayer(null);
         player.release();
         view.setKeepScreenOn(false);

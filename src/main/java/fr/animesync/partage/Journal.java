@@ -10,5 +10,6 @@ final class Journal {
 
     static void record(Context c, Episode episode, boolean synced) {
         Shelf.update(c,data->data.record(episode,synced,System.currentTimeMillis()));
+        PlayHistory.forget(c,episode.key());
     }
 }

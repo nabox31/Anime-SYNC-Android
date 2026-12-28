@@ -264,6 +264,18 @@ public class Home extends StudioScreen {
                 d.dismiss();
                 render();
             }).show());
+        LinearLayout playback=card();
+        text(playback,"Reprises",21,ui.ink);
+        toggle(playback,"Désactiver les reprises sur l’accueil","privatePlayback");
+        text(playback,"Cette option masque la liste et suspend les ajouts. La position reste disponible dans le lecteur.",14,ui.muted);
+        int count=PlayHistory.read(this).size();
+        if(count>0)button(playback,"Vider la liste  ·  "+count,false,()->new AlertDialog.Builder(this)
+            .setTitle("Retirer les reprises de l’accueil ?")
+            .setMessage("La progression, les pages épinglées et le journal seront conservés.")
+            .setNegativeButton("Annuler",null).setPositiveButton("Vider",(d,i)->{
+                PlayHistory.clear(this);
+                render();
+            }).show());
         LinearLayout box=card();
         text(box,"MyAnimeList",21,ui.ink);
         if (!notice.isEmpty()) text(box,notice,15,ui.accent);
