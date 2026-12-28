@@ -1,0 +1,7 @@
+query Platforms($id:Int!) {
+  Media(id:$id, type:ANIME, isAdult:false) {
+    id
+    streamingEpisodes { title site url }
+    externalLinks { type site url language }
+  }
+}
