@@ -1,6 +1,17 @@
-query Explore($page:Int!, $sort:[MediaSort], $term:String, $genre:String){ Page(page:$page,perPage:18){ pageInfo{hasNextPage} media(type:ANIME,sort:$sort,search:$term,genre:$genre,isAdult:false){...Anime} } }
+query Explore($page:Int!, $sort:[MediaSort], $term:String, $genre:String, $format:MediaFormat,
+              $season:MediaSeason, $year:Int, $score:Int, $state:MediaStatus) {
+  Page(page:$page,perPage:18) {
+    pageInfo { hasNextPage }
+    media(type:ANIME, sort:$sort, search:$term, genre:$genre, isAdult:false, format:$format,
+          season:$season, seasonYear:$year, averageScore_greater:$score, status:$state) {
+      ...Anime
+    }
+  }
+}
 fragment Anime on Media {
-  id idMal isAdult title { romaji english native } coverImage { large color } bannerImage
-  format episodes duration genres averageScore seasonYear description(asHtml:false)
+  id idMal isAdult type title { romaji english native } coverImage { large color } bannerImage
+  format status episodes duration genres averageScore seasonYear description(asHtml:false)
   studios(isMain:true) { nodes { name } }
+  trailer { site id }
+  nextAiringEpisode { episode airingAt }
 }
