@@ -19,8 +19,9 @@ public class LibraryScreen extends StudioScreen {
     private EditText search;
     private BaseAdapter adapter;
     private GridView list;
-    private LinearLayout controls,empty;
-    private Button changeView,reset,changeSource;
+    private LinearLayout controls,empty,tabs,tools;
+    private ScrollView emptyScroll;
+    private Button changeView,reset;
     private JSONObject notes;
     private final Map<String,PlayHistory.Item> recent=new HashMap<>();
     private final Set<String> pinned=new HashSet<>(),selected=new HashSet<>();
@@ -39,6 +40,7 @@ public class LibraryScreen extends StudioScreen {
             sort=settings.getInt("sort",0);
             if (getIntent().hasExtra("filter")) query=getIntent().getStringExtra("filter");
         }
+        if(state==null && getIntent().getBooleanExtra("mal",false)){remote=true;sort=1;}
         gallery=settings.getBoolean("libraryPosters",true);
         page.setFocusableInTouchMode(true);
         LinearLayout bar=toolbar("Ma liste");
@@ -52,17 +54,16 @@ public class LibraryScreen extends StudioScreen {
             layoutList();
         });
         icon(bar,R.drawable.ic_add,"Ajouter un épisode",()->startActivity(new Intent(this,ImportScreen.class)));
-        gap(page,6);
-        search=field(page,"Rechercher un titre ou un dossier",query,201,1);
+        tabs=line(page);
+        tools=column();
+        page.addView(tools);
+        gap(tools,6);
+        search=field(tools,"Rechercher un titre ou un dossier",query,201,1);
         search.setLayoutParams(new LinearLayout.LayoutParams(-1,-2));
-        controls=rail(page);
-        LinearLayout counts=line(page);
+        controls=rail(tools);
+        LinearLayout counts=line(tools);
         summary=text(counts,"",13,ui.muted);
         expand(summary);
-        changeSource=chip(counts,"MyAnimeList",false,this::switchSource);
-        changeSource.setBackground(null);
-        changeSource.setTextColor(ui.accent);
-        changeSource.setPadding(dp(6),0,dp(2),0);
         reset=chip(counts,"Effacer",false,this::resetFilters);
         reset.setContentDescription("Réinitialiser la recherche et les filtres");
         gap(page,5);
@@ -72,12 +73,19 @@ public class LibraryScreen extends StudioScreen {
         list.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
         list.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
         list.setVerticalScrollBarEnabled(false);
-        page.addView(list,new LinearLayout.LayoutParams(-1,0,1));
+        FrameLayout content=new FrameLayout(this);
+        page.addView(content,new LinearLayout.LayoutParams(-1,0,1));
+        content.addView(list,-1,-1);
+        emptyScroll=new ScrollView(this);
+        emptyScroll.setFillViewport(true);
+        content.addView(emptyScroll,-1,-1);
+        LinearLayout center=column();
+        center.setGravity(Gravity.CENTER);
+        emptyScroll.addView(center);
         empty=column();
-        empty.setGravity(Gravity.CENTER_HORIZONTAL);
-        empty.setPadding(dp(18),dp(15),dp(18),dp(15));
+        empty.setPadding(dp(18),dp(17),dp(18),dp(17));
         empty.setBackground(panel(ui.surface,20));
-        page.addView(empty,new LinearLayout.LayoutParams(-1,-2));
+        center.addView(empty,-1,-2);
         dock(LIBRARY,()->{
             if(!selected.isEmpty())clearSelection();
             else if(filtered())resetFilters();
@@ -125,7 +133,10 @@ public class LibraryScreen extends StudioScreen {
         });
     }
 
-    @Override public void onResume() {super.onResume();reload();}
+    @Override public void onResume() {super.onResume();reload();loadAccount();}
+    private void loadAccount() {
+        if(remote && Mal.prefs(this).contains("access") && !Mal.prefs(this).contains("catalogue") && error.isEmpty())refresh();
+    }
     @Override public void onSaveInstanceState(Bundle b) {
         super.onSaveInstanceState(b);
         b.putBoolean("remote",remote);
@@ -166,17 +177,22 @@ public class LibraryScreen extends StudioScreen {
     }
 
     private void switchSource() {
+        selected.clear();
+        search.setText("");
+        search.clearFocus();
         remote=!remote;
         smart=0;
         favorites=false;
         status=group=error="";
         sort=remote?1:settings.getInt("sort",0);
         reload();
-        if (remote&&!Mal.prefs(this).contains("access")) startActivity(new Intent(this,Home.class).putExtra("account",true));
-        else if (remote&&!Mal.prefs(this).contains("catalogue")) refresh();
+        loadAccount();
     }
 
     private void filters() {
+        tabs.removeAllViews();
+        segment(tabs,"Téléphone",!remote,()->{if(remote)switchSource();});
+        segment(tabs,"MyAnimeList",remote,()->{if(!remote)switchSource();});
         controls.removeAllViews();
         if(!selected.isEmpty()) {
             chip(controls,"Annuler",true,this::clearSelection);
@@ -277,7 +293,7 @@ public class LibraryScreen extends StudioScreen {
         recent.clear();
         if (remote) {
             try {
-                JSONArray rows=new JSONArray(Mal.prefs(this).getString("catalogue","[]"));
+                JSONArray rows=new JSONArray(Mal.prefs(this).contains("access")?Mal.prefs(this).getString("catalogue","[]"):"[]");
                 for (int i=0;i<rows.length();i++) source.add(rows.getJSONObject(i));
             } catch (JSONException ignored) {}
         } else {
@@ -327,20 +343,27 @@ public class LibraryScreen extends StudioScreen {
             msg=shown.size()+" saison"+(shown.size()==1?"":"s")+"   ·   "+watched+" ép. "+(watched==1?"vu":"vus");
             if(!selected.isEmpty())msg=selected.size()+" saison"+(selected.size()==1?" choisie":"s choisies");
         }
-        changeSource.setText(remote?"Téléphone":"MyAnimeList");
-        changeSource.setVisibility(selected.isEmpty() && !filtered()?View.VISIBLE:View.GONE);
         reset.setVisibility(filtered() && selected.isEmpty()?View.VISIBLE:View.GONE);
         summary.setText(msg);
-        boolean intro=!remote && source.isEmpty() && !filtered();
+        boolean intro=source.isEmpty() && !filtered();
         list.setVisibility(intro?View.GONE:View.VISIBLE);
-        empty.setVisibility(intro?View.VISIBLE:View.GONE);
-        if(intro && empty.getChildCount()==0) {
-            text(empty,"Ta première série",21,ui.ink);
-            text(empty,"Ajoute une série depuis sa fiche pour retrouver tes épisodes ici.",15,ui.muted)
-                .setGravity(Gravity.CENTER);
+        emptyScroll.setVisibility(intro?View.VISIBLE:View.GONE);
+        tools.setVisibility(intro?View.GONE:View.VISIBLE);
+        changeView.setVisibility(intro?View.GONE:View.VISIBLE);
+        if(intro) {
+            empty.removeAllViews();
+            boolean login=remote&&!Mal.prefs(this).contains("access");
+            text(empty,remote?"Ta liste MyAnimeList":"Ta première série",22,ui.ink);
+            text(empty,login?"Connecte ton compte pour retrouver tes séries, tes notes et ta progression.":
+                remote?msg:"Ajoute un animé depuis sa fiche ou retrouve la liste de ton compte MAL.",15,ui.muted);
             gap(empty,8);
-            button(empty,"Découvrir les animés",true,()->startActivity(new Intent(this,Explore.class)
-                .putExtra("tab",START).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP)));
+            if(!remote) {
+                button(empty,"Découvrir les animés",true,()->startActivity(new Intent(this,Explore.class)
+                    .putExtra("tab",START).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP)));
+                button(empty,"Voir ma liste MyAnimeList",false,this::switchSource);
+            } else if(login)button(empty,"Connecter MyAnimeList · Guide",true,()->startActivity(
+                new Intent(this,Home.class).putExtra("account",true)));
+            else if(!loading)button(empty,"Actualiser",true,this::refresh);
         }
         adapter.notifyDataSetChanged();
     }

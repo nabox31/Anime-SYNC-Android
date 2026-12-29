@@ -72,6 +72,7 @@ public class Explore extends StudioScreen {
         nav=line(page);
         if(getIntent().hasExtra("attach"))nav.setVisibility(View.GONE);
         select();
+        Updates.start(this,()->{if(!isDestroyed()&&!isFinishing())resumeRow();});
     }
 
     @Override void open(JSONObject row) {
@@ -205,6 +206,7 @@ public class Explore extends StudioScreen {
     private void resumeRow() {
         resume.removeAllViews();
         if (!home())return;
+        if(!getIntent().hasExtra("attach"))Updates.banner(this,resume);
         List<PlayHistory.Item> recent=settings.getBoolean("privatePlayback",false)?
             Collections.emptyList():PlayHistory.read(this);
         if(!recent.isEmpty())resumeCard(recent.get(0),recent.size());
