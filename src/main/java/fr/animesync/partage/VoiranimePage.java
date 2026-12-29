@@ -9,33 +9,54 @@ import java.util.regex.*;
 /** The public episode menu identifies a reader by its slot, not just its URL.
  * The site's own player and a plain iframe can use the same host and address. */
 final class VoiranimePage {
+    static final String SLUG="[a-z0-9][a-z0-9-]{0,149}";
+    static final String SECTION="(?:saison-[1-9][0-9]{0,2}|(?!saison-)"+SLUG+")";
     private static final Pattern PATH=Pattern.compile(
-        "/([a-z0-9][a-z0-9-]{0,149})/saison-([1-9][0-9]{0,2})/episode-([0-9]{1,4})/(vf|vostfr)/?");
+        "/("+SLUG+")/("+SECTION+")/episode-([0-9]{1,4})/(vf|vostfr)/?");
+
+    // Sagas retain their global episode numbers. Films and extras get separate history keys.
+    static int season(String part) {
+        return part.startsWith("saison-")?Integer.parseInt(part.substring(7)):1;
+    }
+    static boolean special(String part) {
+        return !part.startsWith("saison-") && !part.matches("saga-[1-9][0-9]*-.*");
+    }
     static final class Route {
-        final String slug,language,url;
+        final String slug,section,language,url;
         final Episode episode;
         Route(URI uri,Matcher m) {
             slug=m.group(1);
+            section=m.group(2);
             language=m.group(4);
             String path=uri.getRawPath();
             url="https://"+uri.getHost().toLowerCase(Locale.ROOT)+path+(path.endsWith("/")?"":"/");
-            episode=new Episode(slug.replace('-',' ').trim(),Integer.parseInt(m.group(2)),Integer.parseInt(m.group(3)));
+            String name=special(section)?slug+"-"+section:slug;
+            episode=new Episode(name.replace('-',' ').trim(),season(section),Integer.parseInt(m.group(3)));
         }
         boolean sameSeason(Route other) {
-            return other!=null && slug.equals(other.slug) && episode.season==other.episode.season;
+            return other!=null && slug.equals(other.slug) && section.equals(other.section);
         }
         boolean sameEpisode(Route other) {
             return sameSeason(other) && episode.number==other.episode.number;
         }
         String title() {
             StringBuilder title=new StringBuilder();
-            for(String part:slug.split("-")) {
+            for(String part:episode.title.split(" ")) {
                 if(part.isEmpty())continue;
                 if(title.length()>0)title.append(' ');
                 title.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
             }
             return title.toString();
         }
+    }
+
+    // Resolve the original attribute so URL normalization cannot silently drop user info.
+    static String address(Element element,String attribute) {
+        String raw=element.attr(attribute).trim();
+        if(raw.isEmpty() || raw.length()>4096)return "";
+        try {
+            return VideoLinks.safe(URI.create(element.baseUri()).resolve(raw).toString());
+        } catch(IllegalArgumentException ex){return "";}
     }
 
     static Route route(String url) {
@@ -114,19 +135,19 @@ final class VoiranimePage {
                 if(index>=VideoLinks.LIMIT)break;
                 int slot=index++;
                 if(!allowed(option) || option.attr("value").trim().isEmpty())continue;
-                String source=VideoLinks.safe(option.absUrl("value"));
+                String source=address(option,"value");
                 if(source.isEmpty() || current.url.equals(source))continue;
                 result.readers.add(new Reader(slot,option.text().trim(),source,option.attr("data-player-type")));
             }
         }
         for(Element option:doc.select("select#episodeSelector option[value]")) {
             if(!allowed(option))continue;
-            Route route=route(option.absUrl("value"));
+            Route route=route(address(option,"value"));
             if(!current.sameSeason(route) || !current.language.equals(route.language))continue;
             result.episodes.put(route.episode.number,route.url);
         }
         for(Element a:doc.select("a[href]")) {
-            String href=a.absUrl("href");
+            String href=address(a,"href");
             if(!href.contains("/episode-"))continue;
             Route route=route(href);
             if(current.sameEpisode(route) && !current.language.equals(route.language)) {

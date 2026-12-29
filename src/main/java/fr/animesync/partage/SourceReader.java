@@ -45,7 +45,7 @@ final class SourceReader {
             return response;
         }).build();
 
-    static final String AGENT="Anime-SYNC-Atelier/2.5 (Android)";
+    static final String AGENT="Anime-SYNC-Atelier/2.6 (Android)";
 
     private static Call page(OkHttpClient client,String url,int seconds) throws IOException {
         String safe=VideoLinks.safe(url);
@@ -117,7 +117,7 @@ final class SourceReader {
         throw new IOException();
     }
 
-    private static String body(Response response) throws IOException {
+    static String body(Response response) throws IOException {
         ResponseBody body=response.body();
         if(body.contentLength()>MAX_BYTES || body.source().request(MAX_BYTES+1L))throw new IOException();
         return new String(body.bytes(),StandardCharsets.UTF_8);

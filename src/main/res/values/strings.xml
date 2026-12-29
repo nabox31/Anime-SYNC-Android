@@ -1,4 +1,6 @@
 <resources>
+    <string name="watch_title">Regarder</string>
+    <string name="episodes_title">Épisodes</string>
     <string name="catalog_rating">★ %1$d</string>
     <string name="chain_episodes">Enchaîner après la lecture auto</string>
     <string name="browser_blocked">Navigation externe bloquée. Utilise Site pour ouvrir le navigateur.</string>

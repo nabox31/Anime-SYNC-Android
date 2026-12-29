@@ -2,7 +2,18 @@
 
 Une bibliothèque Android pour découvrir des animés, regarder et suivre ses épisodes et organiser sa semaine. Toute la collection locale fonctionne sans compte.
 
-**[Télécharger l’APK 2.5.0](https://github.com/nabox31/Anime-SYNC-Android/releases/download/partage-v2.5.0/Anime-SYNC-Partage-2.5.0.apk)** · [Notes de version](https://github.com/nabox31/Anime-SYNC-Android/releases/tag/partage-v2.5.0) · [Archives](https://github.com/nabox31/Anime-SYNC-Android/releases)
+**[Télécharger l’APK 2.6.0](https://github.com/nabox31/Anime-SYNC-Android/releases/download/partage-v2.6.0/Anime-SYNC-Partage-2.6.0.apk)** · [Notes de version](https://github.com/nabox31/Anime-SYNC-Android/releases/tag/partage-v2.6.0) · [Archives](https://github.com/nabox31/Anime-SYNC-Android/releases)
+
+## Regarder dans l’application
+
+1. Touche **Regarder** en haut de l’accueil. Parcours le catalogue Voiranime ou saisis un titre. La recherche démarre après deux caractères.
+2. Ouvre la série et choisis la saison, la saga ou le film. Sélectionne **VOSTFR** ou **VF**. Les épisodes disponibles peuvent différer selon la langue. Pour les longues séries, les numéros sont regroupés par tranches de 60.
+3. Touche un numéro ou **Lire l’épisode**. Les lecteurs sont recherchés automatiquement. La vidéo démarre dans Atelier dès qu’un flux compatible répond. Tu peux reprendre la lecture, changer de source ou passer à la suite dans le même écran.
+4. **＋ Ma liste** ajoute la saison à ta collection locale. Si ses épisodes sont chargés, leurs pages sont mémorisées pour la langue affichée. Utilise **Actualiser** sur la fiche pour vérifier les nouveautés.
+
+Sur une fiche AniList, **Épisodes** ouvre le choix de la saison. **Regarder l’épisode** tente une lecture directe si le titre correspond sans ambiguïté et que le numéro et la langue sont disponibles. Dans le cas contraire, choisis parmi les résultats ou ajuste ta recherche. Une saison déjà épinglée et les reprises conservent leur source.
+
+Le catalogue est chargé à la demande. Les termes saisis dans **Regarder** et les variantes du titre nécessaires pour retrouver une fiche sont envoyés à Voiranime. Les images proviennent des domaines de couvertures reconnus. Les vidéos restent chez leurs hébergeurs. Leur disponibilité peut changer et certains lecteurs demandent une action dans la vidéo intégrée.
 
 <p>
   <img src="docs/atelier-grille-250.png" alt="Collection en affiches avec un bouton de lecture sur chaque saison" width="31%">
@@ -23,7 +34,7 @@ Une bibliothèque Android pour découvrir des animés, regarder et suivre ses é
 
 Dans **Collection → Ce soir**, choisis 25, 50, 90, 120 ou 180 minutes. Les propositions tiennent compte de tes filtres, du temps restant sur un épisode commencé et des durées des fiches. Les reprises et les saisons épinglées sont prioritaires. Si le nombre total d’épisodes est inconnu, une seule vidéo est proposée. Les durées sont estimées, la disponibilité dépend du site.
 
-**Lancer la séance** ouvre le lecteur et programme l’arrêt au premier seuil atteint, soit le nombre d’épisodes proposé, soit la durée choisie. Le temps de recherche et les pauses sont inclus. Sans source enregistrée, choisis-en une dans le lecteur. L’enchaînement demande des épisodes proposés par la page et la lecture automatique dans le lecteur Android. Les lecteurs web ne signalent pas les fins d’épisode.
+**Lancer la séance** ouvre le lecteur et programme l’arrêt au premier seuil atteint, soit le nombre d’épisodes proposé, soit la durée choisie. Le temps de recherche et les pauses sont inclus. Sans source enregistrée, Atelier cherche la série sur Voiranime. Vérifie le titre et la saison si une sélection apparaît. L’enchaînement demande des épisodes proposés par la page et la lecture automatique dans le lecteur Android. Les lecteurs web ne signalent pas les fins d’épisode.
 
 Dans **Espace → Réglages → Lecture et suivi**, tu peux activer **Valider les épisodes automatiquement**. Cette option est désactivée par défaut. Lorsque la vidéo se termine dans le lecteur Android, la validation locale exige au moins 80 % de passages distincts vus pendant cette séance, et uniquement le prochain épisode d’une saison à voir ou en cours de la collection. Les passages sautés ne comptent pas. Une relecture du même passage compte une seule fois. La synchronisation MyAnimeList reste manuelle.
 
@@ -35,18 +46,16 @@ Dans **Espace → Réglages → Lecture et suivi**, tu peux activer **Valider le
 - Quand la suite est disponible, un décompte de six secondes te laisse choisir **Lire maintenant** ou **Annuler**. Quitter l’écran interrompt le décompte.
 - **Qualité** mémorise une préférence automatique, 480p, 720p ou 1080p selon les pistes proposées. **+ 90 s** avance dans les vidéos qui permettent le déplacement.
 
-## Lire un épisode de Voiranime dans Atelier
+## Piloter le lecteur
 
-1. Sur une page d’épisode de `voiranime.rip`, touche **Partager → Anime-SYNC Atelier**. Tu peux aussi coller l’adresse dans **+ → Lire un lien ou une vidéo**.
-2. Appuie sur **Lecture auto**. Atelier lit les liens vidéo publics déclarés par les lecteurs et lance le premier flux compatible dans le lecteur Android. Tu peux aussi toucher une ligne pour essayer uniquement ce lecteur.
-3. **Autre source** passe au lecteur suivant en conservant la position sur l’épisode. **Arrêter** interrompt la recherche ou la lecture. **Actualiser** recharge les choix de l’épisode.
-4. Si un hébergeur exige son propre lecteur, touche **Web** sur sa ligne, puis le bouton de lecture dans la vidéo. Android System WebView doit être disponible. **Page du site** reste accessible sous les lecteurs.
-5. Pour changer de langue, utilise **Passer en VF** ou **Passer en VOSTFR**. Touche le numéro de l’épisode pour choisir dans la liste de la saison. Active **Enchaîner après la lecture auto** pour ouvrir automatiquement l’épisode suivant à la fin de la vidéo quand le site le propose.
-6. Pour retrouver les liens depuis ta collection, touche **Épingler la saison** sous la liste des lecteurs. Les pages sont associées au titre, à la saison et à la langue affichés. **Détacher la saison** supprime cette association. Si un nouvel épisode n’apparaît pas encore, partage sa page pour actualiser la liste.
+- **Autre source** essaie le lecteur suivant en conservant la position sur l’épisode. **Arrêter** interrompt la recherche ou la lecture. **Actualiser** recharge les choix de l’épisode.
+- Si un hébergeur exige son propre lecteur, touche **Web** sur sa ligne, puis le bouton de lecture dans la vidéo. Android System WebView doit être disponible. Après un échec, **Lire ici** permet d’essayer un lecteur intégré quand il existe.
+- Pour changer de langue, utilise **Passer en VF** ou **Passer en VOSTFR**. Touche le numéro de l’épisode pour choisir dans la liste de la saison. Active **Enchaîner après la lecture auto** pour ouvrir automatiquement l’épisode suivant quand le site le propose.
+- **Épingler la saison** associe les pages au titre, à la saison et à la langue affichés. **Détacher la saison** supprime cette association. **Autres sources** donne accès aux liens manuels.
 
 ### Comment Atelier choisit une source
 
-Le partage charge la page de l’épisode. Les hébergeurs sont contactés après ton choix. Par défaut, le mode auto commence par les liens vidéo directs, puis privilégie le dernier hébergeur qui a affiché une image. Il essaie les autres dans l’ordre du site. Deux modes qui partagent une même adresse restent visibles dans la liste manuelle, mais le mode auto analyse cette adresse une seule fois.
+Le catalogue charge la page d’épisode quand tu le sélectionnes. Pour un lien partagé depuis le navigateur, touche **Lecture auto** ou sélectionne un lecteur. Par défaut, le mode auto commence par les liens vidéo directs, puis privilégie le dernier hébergeur qui a affiché une image. Il essaie les autres dans l’ordre du site. Deux modes qui partagent une même adresse restent visibles dans la liste manuelle, mais le mode auto analyse cette adresse une seule fois.
 
 Dans **Ordre**, choisis un hébergeur à essayer en premier pour toutes les séries. **Manuel uniquement** écarte cet hébergeur des prochains essais automatiques. Tu peux toujours toucher sa ligne pour le lancer. Un appui long sur une ligne ouvre les mêmes réglages. **Réinitialiser** rétablit les préférences par défaut.
 
@@ -64,9 +73,8 @@ Le lecteur prend en charge les flux HLS et DASH et les fichiers vidéo compatibl
 - **Voiranime** · Partage la page de l’épisode. Si le lien contient un numéro reconnu, Atelier le préremplit. Les lecteurs intégrés que la page expose apparaissent dans la liste. Selon le domaine, la page peut être inaccessible.
 - **Plusieurs sources** · Colle jusqu’à 12 liens HTTPS à la fois, un par ligne. Touche **Rechercher les vidéos**, puis **Lire** pour un flux direct ou **Analyser** pour un lecteur intégré. Dans la page interactive, **Extraire** propose les vidéos et lecteurs visibles. **Ajouter cette page** la renvoie vers l’analyse.
 - **Lecteur natif** · MP4, WebM, MKV, HLS et DASH selon les codecs de l’appareil. Les commandes du lecteur donnent accès au plein écran, à la vitesse et aux pistes disponibles. **Fichier** ouvre le sélecteur vidéo Android. La position de lecture est conservée localement par saison et épisode lorsque le titre et le numéro sont renseignés. Changer de source reprend à cette position. **Depuis le début** la réinitialise.
-- **Plateformes** · Les liens d’AniList distinguent l’épisode exact de la fiche de la série. L’offre varie selon le pays et l’abonnement.
 
-Les lecteurs web gèrent eux-mêmes leur position et leurs pistes. Certains sites nécessitent leur propre lecteur, un compte ou une licence. Pour consulter la page d’origine, utilise **Site ↗**.
+Les lecteurs web gèrent eux-mêmes leur position et leurs pistes. Certains sites nécessitent leur propre lecteur, un compte ou une licence.
 
 Les liens collés sont traités à la demande. L’analyse statique lit les balises vidéo, les métadonnées et les listes publiques, sans exécuter les scripts. Les pages interactives d’Anime-Sama et de Voiranime utilisent Android WebView avec JavaScript et peuvent charger les services tiers du site. La position et les pages de saison épinglées restent dans l’application, hors des sauvegardes JSON. Les liens vidéo extraits ne sont pas enregistrés dans la collection.
 
@@ -74,12 +82,12 @@ Les liens collés sont traités à la demande. L’analyse statique lit les bali
 
 Android 8 ou plus récent. L’application utilise Internet et l’état de la connexion réseau. Aucun accès général aux fichiers ni service d’accessibilité n’est requis.
 
-**Depuis Atelier 2.1.0 à 2.4.0**, installe la 2.5.0 par-dessus la version existante. Ces versions ont le même identifiant et la même signature.
+**Depuis Atelier 2.1.0 à 2.5.0**, installe la 2.6.0 par-dessus la version existante. Ces versions ont le même identifiant et la même signature.
 
 **Depuis la 2.0.0**, garde l’ancienne application pendant le transfert. La signature ayant changé avec la 2.1.0, les versions Atelier utilisent une installation séparée sous l’identifiant `fr.animesync.atelier`.
 
 1. Dans la 2.0.0, ouvre **Mon espace → Exporter ma collection en JSON**. Enregistre le fichier dans tes documents.
-2. Installe l’APK 2.5.0, puis ouvre **Espace → Bilan → Importer une sauvegarde JSON**.
+2. Installe l’APK 2.6.0, puis ouvre **Espace → Bilan → Importer une sauvegarde JSON**.
 3. Vérifie le nombre de saisons et valide la fusion. Contrôle les favoris, la progression et le carnet avant de retirer une ancienne version.
 
 Le fichier contient tes saisons, ton journal et ton carnet. Il ne contient aucun jeton de connexion. Lors d’une fusion, l’application garde la progression la plus avancée de chaque saison, réunit les favoris et conserve les notes locales en cas de conflit. Elle accepte les exports JSON de version 1 jusqu’à 16 Mo. Le journal conserve les 1 000 derniers épisodes distincts.
@@ -121,6 +129,6 @@ La connexion est facultative. Pour reprendre la synchronisation, configure l’a
 
 Utilise le JDK 17 et le SDK Android 35. Depuis la racine du dépôt, lance `./gradlew testDebugUnitTest lintRelease assembleDebug` ou `gradlew.bat testDebugUnitTest lintRelease assembleDebug` sous Windows. Les clés de signature ne sont pas incluses. Une compilation locale utilise sa propre signature.
 
-Pour contrôler la lecture sans dépendre de la disponibilité des hébergeurs, utilise une vidéo de test sur une source autorisée. Vérifie la reprise après interruption, puis l’arrêt en fin d’épisode avec **Enchaîner** activé. Pour le suivi automatique, compare une lecture complète à un déplacement direct vers la fin de la vidéo sur une saison de test.
+Les tests du catalogue vérifient les adresses, la recherche par titre, le choix des saisons et le filtrage des épisodes par langue avec des documents HTML synthétiques. Pour contrôler la lecture sans dépendre de la disponibilité des hébergeurs, utilise une vidéo de test sur une source autorisée. Vérifie la reprise après interruption, puis l’arrêt en fin d’épisode avec **Enchaîner** activé. Pour le suivi automatique, compare une lecture complète à un déplacement direct vers la fin de la vidéo sur une saison de test.
 
 Les éditions **Automatique 0.x** et **Partage 1.x / 2.0** restent disponibles dans les [anciennes versions](https://github.com/nabox31/Anime-SYNC-Android/releases).

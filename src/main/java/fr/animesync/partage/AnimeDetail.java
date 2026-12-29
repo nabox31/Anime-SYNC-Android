@@ -125,7 +125,9 @@ public class AnimeDetail extends StudioScreen {
         progress.removeAllViews();
         CollectionData data=Shelf.read(this);
         JSONObject row=data.find(media);
-        button(progress,PlaybackScreen.action(row),true,()->PlaybackScreen.watch(this,media,row));
+        LinearLayout watch=line(progress);
+        expand(button(watch,PlaybackScreen.action(row),true,()->PlaybackScreen.watch(this,media,row)));
+        button(watch,getString(R.string.episodes_title),false,()->PlaybackScreen.choose(this,media,row));
         JSONObject target=attach==null?null:data.seasons.get(attach);
         if (target!=null && target!=row && row==null) {
             button(progress,"Associer à "+target.optString("title")+" · S"+target.optInt("season"),true,()->{

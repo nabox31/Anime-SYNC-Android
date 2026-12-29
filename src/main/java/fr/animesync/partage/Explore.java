@@ -282,6 +282,8 @@ public class Explore extends StudioScreen {
         choices.removeAllViews();
         heading.removeAllViews();
         feed.removeAllViews();
+        if(getIntent().getStringExtra("attach")==null)
+            button(choices,"▶  Regarder",true,()->startActivity(new Intent(this,VoirScreen.class)));
         if (filter.mode==4) {
             chip(choices,"Tout",!filter.tracked,()->{filter.tracked=false;select();});
             chip(choices,"Ma collection",filter.tracked,()->{filter.tracked=true;select();});

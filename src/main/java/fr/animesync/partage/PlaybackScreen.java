@@ -26,10 +26,16 @@ public final class PlaybackScreen extends StudioScreen {
     }
     static String action(JSONObject row){return "Regarder l’épisode "+next(row);}
 
-    static void watch(Context context,JSONObject media,JSONObject row) {
-        launch(context,media,row!=null?row.optString("title"):Feeds.title(media),
-            row==null?1:row.optInt("season",1),next(row),
-            row==null?media.optInt("episodes"):row.optInt("total"),"");
+    static void watch(StudioScreen host,JSONObject media,JSONObject row) {
+        if(row!=null)fromLibrary(host,row,null,null,0);
+        else launch(host,media,Feeds.title(media),1,1,media.optInt("episodes"),"",false,0,0);
+    }
+
+    static void choose(StudioScreen host,JSONObject media,JSONObject row) {
+        String title=row==null?Feeds.title(media):row.optString("title");
+        host.startActivity(new Intent(host,VoirScreen.class).putExtra("title",title)
+            .putExtra("media",media.toString()).putExtra("season",row==null?1:row.optInt("season",1))
+            .putExtra("number",next(row)).putExtra("total",row==null?media.optInt("episodes"):row.optInt("total")));
     }
 
     static void resume(Context context,PlayHistory.Item item,CollectionData data) {
@@ -40,7 +46,8 @@ public final class PlaybackScreen extends StudioScreen {
     }
 
     static void launch(Context context,JSONObject media,String name,int season,int number,int total,String urls) {
-        launch(context,media,name,season,number,total,urls,false,0,0);
+        // The free player and incoming shares never submit a title to a catalogue.
+        open(context,media,name,season,number,total,urls,false,0,0,false);
     }
 
     static void fromLibrary(StudioScreen host,JSONObject row,PlayHistory.Item recent,Tonight.Pick plan,int budget) {
@@ -57,9 +64,17 @@ public final class PlaybackScreen extends StudioScreen {
             address,!address.isEmpty(),plan==null?0:plan.count,budget);
     }
 
-    private static void launch(Context context,JSONObject media,String name,int season,int number,int total,
+    static void launch(Context context,JSONObject media,String name,int season,int number,int total,
                                String urls,boolean resume,int planned,int budget) {
-        Intent intent=new Intent(context,PlaybackScreen.class)
+        boolean lookup=urls.isEmpty() && !name.isEmpty() && !Sites.seasonPage(context
+            .getSharedPreferences("preferences",0).getString("site/"+CollectionData.key(name,season),""));
+        open(context,media,name,season,number,total,urls,resume,planned,budget,lookup);
+    }
+
+    private static void open(Context context,JSONObject media,String name,int season,int number,int total,
+                             String urls,boolean resume,int planned,int budget,boolean lookup) {
+        Intent intent=new Intent(context,lookup?VoirScreen.class:PlaybackScreen.class)
+            .putExtra("auto",lookup)
             .putExtra("title",name).putExtra("season",season).putExtra("number",number)
             .putExtra("total",total).putExtra("links",urls).putExtra("resume",resume)
             .putExtra("planned",planned).putExtra("budget",budget);
@@ -76,7 +91,7 @@ public final class PlaybackScreen extends StudioScreen {
     private final ExecutorService readers=Executors.newFixedThreadPool(3);
     private int generation,season,number,total,pending;
     private String name;
-    private JSONObject media,platforms;
+    private JSONObject media;
     okhttp3.OkHttpClient http=SourceReader.HTTP;
     private static final String LAST_GOOD="playback.lastReaderHost";
     private EpisodePlayer player;
@@ -98,7 +113,7 @@ public final class PlaybackScreen extends StudioScreen {
     private static final int[] HEIGHTS={0,480,720,1080};
     private LinearLayout controls;
     private boolean fullscreen;
-    private LinearLayout top,content,options,results,services,transport;
+    private LinearLayout top,content,options,results,transport;
     private ScrollView scroll;
     private EditText input;
     private TextView message,progress;
@@ -144,7 +159,6 @@ public final class PlaybackScreen extends StudioScreen {
         episode(start,initial);
         if(state==null && intent.getBooleanExtra("resume",false) && VoiranimePage.route(initial)!=null)
             nextRequest=initial;
-        loadPlatforms();
     }
 
     private String savedSeason() {
@@ -202,7 +216,12 @@ public final class PlaybackScreen extends StudioScreen {
         box.setPadding(dp(13),dp(10),dp(13),dp(9));
         box.setBackground(panel(ui.wash,16));
         gap(content,8);
+        boolean simple=VoiranimePage.route(initial)!=null;
+        Button advanced=button(content,"Autres sources",false,()->box.setVisibility(
+            box.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE));
+        advanced.setVisibility(simple?View.VISIBLE:View.GONE);
         content.addView(box);
+        box.setVisibility(simple?View.GONE:View.VISIBLE);
         text(box,"Ajouter des sources",20,ui.ink);
         text(box,"Colle une page d’épisode ou plusieurs liens HTTPS, un par ligne.",14,ui.muted);
         gap(box,5);
@@ -214,14 +233,9 @@ public final class PlaybackScreen extends StudioScreen {
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(32000)});
         button(box,"Rechercher les vidéos",true,()->submit(input.getText().toString()));
         text(box,"MP4, WebM, HLS et DASH · Selon le lecteur",13,ui.muted);
-        section(content,"Chercher sur un site");
-        LinearLayout search=rail(content);
+        LinearLayout search=rail(box);
+        chip(search,"Catalogue Voiranime",false,()->startActivity(new Intent(this,VoirScreen.class)));
         chip(search,"Anime-Sama",false,()->site("https://anime-sama.tv/"));
-        chip(search,"Voiranime",false,()->site("https://voiranime.rip/"));
-        text(content,"Ouvre la page de l’épisode, puis utilise ses lecteurs ou touche Extraire.",14,ui.muted);
-        services=column();
-        content.addView(services);
-        showPlatforms();
         gap(content,20);
         String pinned=settings.getString(savedSeason(),"");
         if(initial!=null && !initial.isEmpty())submit(initial);
@@ -241,7 +255,7 @@ public final class PlaybackScreen extends StudioScreen {
         // Carry only a URL offered by the episode menu, never an old reader or signed link.
         for(VoiranimePage menu:menus.values()) {
             String next=menu.episodes.get(n);
-            if(next!=null){episode(n,next);return;}
+            if(next!=null){switchTo(n,next);return;}
         }
         if(!menus.isEmpty() && sources.all().size()==1) {
             toast("Cet épisode ne figure pas dans le menu du site.");return;
@@ -250,6 +264,12 @@ public final class PlaybackScreen extends StudioScreen {
         for(Link l:sources.all())if(Sites.seasonPage(l.url)){seasonUrl=l.url;break;}
         episode(n,"");
         if(!seasonUrl.isEmpty())addPage(seasonUrl);
+    }
+
+    private void switchTo(int n,String url) {
+        episode(n,url);
+        nextRequest=url;
+        tryRequested();
     }
 
     private void pickEpisode() {
@@ -401,9 +421,12 @@ public final class PlaybackScreen extends StudioScreen {
         amount.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         if(!menu.otherLanguage.isEmpty()) {
             String other="VF".equals(lang)?"VOSTFR":"VF";
-            chip(header,"Passer en "+other,false,()->episode(number,menu.otherLanguage));
+            chip(header,"Passer en "+other,false,()->{
+                settings.edit().putString(VoirScreen.LANGUAGE,other.toLowerCase(Locale.ROOT)).apply();
+                switchTo(number,menu.otherLanguage);
+            });
         }
-        if(count==0)text(group,"Aucun lecteur accessible pour cet épisode. Essaie la page du site.",14,ui.muted);
+        if(count==0)text(group,"Aucun lecteur accessible pour cet épisode. Essaie une autre langue.",14,ui.muted);
         String best=settings.getString(LAST_GOOD,"");
         boolean active=session!=null && session.menu==menu;
         if(count>0 && (!active || !session.automatic())) {
@@ -480,8 +503,7 @@ public final class PlaybackScreen extends StudioScreen {
                 drawSources();
             });
         }
-        chip(actions,"Page du site",false,()->site(address));
-        chip(actions,"Ouvrir ↗",false,()->external(address));
+        chip(actions,"Catalogue",false,()->startActivity(new Intent(this,VoirScreen.class)));
     }
 
     private void drawSources() {
@@ -519,6 +541,12 @@ public final class PlaybackScreen extends StudioScreen {
                 text(group,"Recherche des lecteurs disponibles…",14,ui.muted);
                 continue;
             }
+            if(VoiranimePage.route(l.url)!=null) {
+                text(group,"Voiranime · Épisode "+number,18,ui.ink);
+                if(failures.containsKey(l.url))text(group,"Lecteurs indisponibles pour le moment.",14,ui.muted);
+                button(group,"Réessayer",false,()->{nextRequest=l.url;inspect(l.url);});
+                continue;
+            }
             if(!site.isEmpty()) {
                 String label=site+(Sites.seasonPage(l.url)?(l.url.contains("/vostfr")?"  ·  VOSTFR":"  ·  VF"):"");
                 button(group,label+"   ·   Ép. "+number,true,()->site(l.url));
@@ -548,38 +576,6 @@ public final class PlaybackScreen extends StudioScreen {
     private void copy(Link link) {
         getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Vidéo",link.url));
         toast("Lien copié. Il peut expirer.");
-    }
-
-    private void loadPlatforms() {
-        if(media==null || media.optInt("id")==0)return;
-        int id=media.optInt("id");
-        readers.execute(()->{
-            try {
-                JSONObject data=Feeds.platforms(this,id);
-                runOnUiThread(()->{
-                    if(isFinishing() || isDestroyed())return;
-                    platforms=data;
-                    showPlatforms();
-                });
-            } catch(Exception ignored) {
-                runOnUiThread(()->{
-                    if(isFinishing() || isDestroyed())return;
-                    services.removeAllViews();
-                    button(services,"Réessayer les plateformes AniList",false,this::loadPlatforms);
-                });
-            }
-        });
-    }
-
-    private void showPlatforms() {
-        services.removeAllViews();
-        if(media==null)return;
-        section(services,"Sur les plateformes");
-        if(platforms==null){text(services,"Recherche sur AniList…",14,ui.muted);return;}
-        List<Link> sites=VideoLinks.platforms(platforms,number);
-        if(sites.isEmpty()){text(services,"Aucune plateforme répertoriée pour ce titre.",15,ui.muted);return;}
-        text(services,"Liens AniList · Selon le pays et ton abonnement",14,ui.muted);
-        for(Link link:sites)button(services,link.detail+"   ·   "+link.host()+"  ↗",false,()->external(link.url));
     }
 
     private void mark() {
@@ -708,7 +704,7 @@ public final class PlaybackScreen extends StudioScreen {
         }
         if(!embed.open(reader)) {
             webReader=null;
-            playbackStatus("Lecteur web indisponible. Essaie Lecture auto ou la page du site.");
+            playbackStatus("Lecteur intégré indisponible. Choisis un autre lecteur.");
         } else {
             playbackStatus(reader.link.host()+"  ·  Touche Lecture dans la vidéo.");
             chip(controls,"Fermer le lecteur",true,this::stopReading);
@@ -764,11 +760,11 @@ public final class PlaybackScreen extends StudioScreen {
         lastAttempt=menu;
         report.clear();
         report.putAll(labels);
-        playbackStatus(automatic?"Aucun flux n’a démarré. Essaie un lecteur Web ou actualise les sources.":
+        playbackStatus(automatic?"Aucun flux direct. Essaie la vidéo intégrée ou actualise les sources.":
             "Ce lien direct ne fonctionne pas. Essaie Lecture auto ou le lecteur web.");
         for(Reader r:menu.readers) {
             if(r.embeddable && (chosen==null || r.link.url.equals(chosen.link.url) || automatic)) {
-                chip(controls,"Web · "+r.link.host(),true,()->openEmbed(r));
+                chip(controls,"Lire ici · "+r.link.host(),true,()->openEmbed(r));
                 break;
             }
         }
