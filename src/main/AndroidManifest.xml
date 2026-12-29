@@ -12,6 +12,8 @@
  </activity>
  <activity android:name="fr.animesync.partage.SiteScreen" android:exported="false"
      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"/>
+ <activity android:name="fr.animesync.partage.VoirScreen" android:exported="false"
+     android:windowSoftInputMode="stateHidden|adjustResize"/>
  <activity android:name="fr.animesync.partage.PlaybackScreen" android:exported="false"
      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
      android:windowSoftInputMode="stateHidden|adjustResize"/>
