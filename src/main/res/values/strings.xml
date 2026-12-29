@@ -1,0 +1,12 @@
+<resources>
+    <string name="catalog_rating">★ %1$d</string>
+    <string name="chain_episodes">Enchaîner après la lecture auto</string>
+    <string name="browser_blocked">Navigation externe bloquée. Utilise Site pour ouvrir le navigateur.</string>
+    <string name="page_offline">Page indisponible. Réessaie ou choisis une autre source.</string>
+    <string name="menu_changed">Le menu a changé. Choisis un lecteur sur la page.</string>
+    <string name="web_player">Utilise le lecteur sur le site pour cet épisode.</string>
+    <plurals name="search_pages">
+        <item quantity="one">Recherche en cours… %1$d page</item>
+        <item quantity="other">Recherche en cours… %1$d pages</item>
+    </plurals>
+</resources>
