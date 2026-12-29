@@ -7,23 +7,23 @@ import android.graphics.drawable.*;
 import android.view.Gravity;
 import android.widget.*;
 
-/** Paper and ink palettes, shared by every screen and its dialogs. */
+/** Theme tokens, shared by every screen and its dialogs. */
 final class Atelier {
-    static final int CREAM=0xfffff9ea;
-    static final int INK=0xff16292d;
-    static final int VERMILION=0xffb33621;
+    static final int CREAM=0xfffcfcff;
+    static final int INK=0xff16171f;
+    static final int VERMILION=0xffca2047;
     final int paper, surface, ink, muted, accent, line, wash;
     final boolean night;
 
     Atelier(boolean night) {
         this.night=night;
-        paper=night?0xff101d22:0xfffaf6ec;
-        surface=night?0xff1a2c31:0xfffffdf7;
+        paper=night?0xff0d0e14:0xfff6f6fa;
+        surface=night?0xff1b1c26:0xffffffff;
         ink=night?CREAM:INK;
-        muted=night?0xffb4c3bf:0xff5e645e;
-        accent=night?0xffff9b83:VERMILION;
-        line=night?0xff385056:0xffe0d8c6;
-        wash=night?0xff273d42:0xfff0e9da;
+        muted=night?0xffb1b2c4:0xff626379;
+        accent=night?0xffff627e:VERMILION;
+        line=night?0xff30313d:0xffe3e3ed;
+        wash=night?0xff252633:0xffebebf3;
     }
 
     static int dp(Context c,int v) {
@@ -39,7 +39,7 @@ final class Atelier {
 
     static void type(TextView t,int size) {
         if (size>=19) {
-            t.setTypeface(Typeface.create("serif",Typeface.BOLD));
+            t.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
             t.setLetterSpacing(-0.025f);
         } else if (size<=13) {
             t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
@@ -49,9 +49,9 @@ final class Atelier {
 
     void button(Button b,boolean filled) {
         Context c=b.getContext();
-        GradientDrawable shape=stock(c,filled?VERMILION:surface,12);
-        if (!filled) shape.setStroke(dp(c,1),line);
-        RippleDrawable touch=new RippleDrawable(ColorStateList.valueOf(0x447f6654),shape,null);
+        GradientDrawable shape=stock(c,filled?VERMILION:wash,14);
+        b.setMinimumHeight(dp(c,52));
+        RippleDrawable touch=new RippleDrawable(ColorStateList.valueOf(0x449192aa),shape,null);
         b.setBackgroundTintList(null);
         b.setBackground(new InsetDrawable(touch,dp(c,2),dp(c,3),dp(c,2),dp(c,3)));
         b.setTextColor(filled?CREAM:ink);
@@ -62,7 +62,7 @@ final class Atelier {
         b.setMinWidth(0);
         b.setMinimumWidth(0);
         b.setMinHeight(dp(c,52));
-        b.setPadding(dp(c,12),dp(c,8),dp(c,12),dp(c,8));
+        b.setPadding(dp(c,10),dp(c,8),dp(c,10),dp(c,8));
     }
 
     void chapter(LinearLayout parent,String title,int height) {
@@ -80,7 +80,7 @@ final class Atelier {
         heading.setGravity(Gravity.BOTTOM);
         heading.setPadding(dp(c,16),dp(c,18),dp(c,32),dp(c,16));
         heading.setBackground(new GradientDrawable(GradientDrawable.Orientation.BL_TR,
-            new int[]{0xfa0c242a,0xc1142c32,0x33172e35,0x00192e34}));
+            new int[]{0xfe10111b,0xcd151625,0x33191a27,0x00191a27}));
         wrap.addView(heading,new FrameLayout.LayoutParams(-1,-1));
     }
 }

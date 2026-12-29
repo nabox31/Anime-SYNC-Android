@@ -50,10 +50,10 @@ public class Home extends StudioScreen {
             settings.edit().putBoolean("night",!ui.night).apply();
             recreate();
         });
-        LinearLayout tabs=rail(page);
+        LinearLayout tabs=line(page);
         for (int i=0;i<TABS.length;i++) {
             int index=i;
-            chip(tabs,TABS[i],i==tab,()->{tab=index;render();});
+            segment(tabs,TABS[i],i==tab,()->{tab=index;render();});
         }
         ScrollView scroll=new ScrollView(this);
         page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
@@ -64,6 +64,7 @@ public class Home extends StudioScreen {
         else if (tab==1) journal();
         else preferences();
         gap(body,20);
+        dock(SPACE,()->scroll.smoothScrollTo(0,0));
     }
 
     private LinearLayout card() {
@@ -82,11 +83,16 @@ public class Home extends StudioScreen {
         int[] week=data.week(today,zone);
         int goal=settings.getInt("goal",7),sum=0,max=1;
         for (int day:week) { sum+=day; max=Math.max(day,max); }
-        ui.chapter(body,sum+" / "+goal+(goal==1?" épisode":" épisodes"),100);
+        LinearLayout goalCard=card();
+        text(goalCard,"OBJECTIF DE LA SEMAINE",12,ui.accent).setLetterSpacing(0.1f);
+        LinearLayout target=line(goalCard);
+        expand(text(target,sum+" / "+goal+(goal==1?" épisode":" épisodes"),23,ui.ink));
+        chip(target,"Modifier",false,this::goal);
+        progress(goalCard,Math.min(100,sum*100/Math.max(1,goal)));
+        text(goalCard,sum>=goal?"Objectif atteint !":(goal-sum)+" à regarder pour atteindre ton objectif",14,ui.muted);
         LinearLayout graph=card();
         LinearLayout header=line(graph);
-        expand(text(header,sum>=goal?"Objectif atteint !":"Cette semaine",19,ui.ink));
-        chip(header,"Objectif",false,this::goal);
+        expand(text(header,"Ton activité",19,ui.ink));
         LinearLayout bars=line(graph);
         String[] weekdays={"Lun","Mar","Mer","Jeu","Ven","Sam","Dim"};
         for (int i=0;i<7;i++) {
@@ -210,7 +216,7 @@ public class Home extends StudioScreen {
     private void journal() {
         List<JSONObject> rows=Shelf.read(this).entries;
         if (rows.isEmpty()) {
-            ui.chapter(body,"Journal vide",110);
+            section(body,"Ton journal est vide");
             text(body,"Partage une page d’épisode ou ajoute ton premier épisode ici.",16,ui.muted);
             button(body,"Ajouter un épisode",true,()->startActivity(new Intent(this,ImportScreen.class)));
             return;
@@ -245,7 +251,7 @@ public class Home extends StudioScreen {
         control.setTextColor(ui.ink);
         control.setTextSize(15);
         control.setMinHeight(dp(48));
-        control.setChecked(settings.getBoolean(key,false));
+        control.setChecked(settings.getBoolean(key,key.equals("suggestions")));
         control.setOnCheckedChangeListener((b,v)->settings.edit().putBoolean(key,v).apply());
         box.addView(control);
     }
@@ -255,6 +261,8 @@ public class Home extends StudioScreen {
         text(prefs,"Affichage",21,ui.ink);
         toggle(prefs,"Grille compacte","compact");
         toggle(prefs,"Masquer les synopsis","spoilers");
+        toggle(prefs,"Sélection « Pour toi »","suggestions");
+        text(prefs,"Les genres de tes favoris, de tes séries terminées et de tes meilleures notes servent à trier les tendances sur ce téléphone.",13,ui.muted);
         String[] languages={"romaji","english","native"};
         String[] labels={"Rōmaji","Anglais","Titre original"};
         int selected=Math.max(0,Arrays.asList(languages).indexOf(settings.getString("titles","romaji")));

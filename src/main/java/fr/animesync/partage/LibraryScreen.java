@@ -19,7 +19,7 @@ public class LibraryScreen extends StudioScreen {
     private EditText search;
     private BaseAdapter adapter;
     private GridView list;
-    private LinearLayout controls;
+    private LinearLayout controls,empty;
     private Button changeView,reset,changeSource;
     private JSONObject notes;
     private final Map<String,PlayHistory.Item> recent=new HashMap<>();
@@ -41,7 +41,7 @@ public class LibraryScreen extends StudioScreen {
         }
         gallery=settings.getBoolean("libraryPosters",true);
         page.setFocusableInTouchMode(true);
-        LinearLayout bar=toolbar("Collection");
+        LinearLayout bar=toolbar("Ma liste");
         TextView heading=(TextView)bar.getChildAt(1);
         heading.setMaxLines(1);
         heading.setAutoSizeTextTypeUniformWithConfiguration(14,22,1,android.util.TypedValue.COMPLEX_UNIT_SP);
@@ -52,7 +52,9 @@ public class LibraryScreen extends StudioScreen {
             layoutList();
         });
         icon(bar,R.drawable.ic_add,"Ajouter un épisode",()->startActivity(new Intent(this,ImportScreen.class)));
+        gap(page,6);
         search=field(page,"Rechercher un titre ou un dossier",query,201,1);
+        search.setLayoutParams(new LinearLayout.LayoutParams(-1,-2));
         controls=rail(page);
         LinearLayout counts=line(page);
         summary=text(counts,"",13,ui.muted);
@@ -71,6 +73,16 @@ public class LibraryScreen extends StudioScreen {
         list.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
         list.setVerticalScrollBarEnabled(false);
         page.addView(list,new LinearLayout.LayoutParams(-1,0,1));
+        empty=column();
+        empty.setGravity(Gravity.CENTER_HORIZONTAL);
+        empty.setPadding(dp(18),dp(15),dp(18),dp(15));
+        empty.setBackground(panel(ui.surface,20));
+        page.addView(empty,new LinearLayout.LayoutParams(-1,-2));
+        dock(LIBRARY,()->{
+            if(!selected.isEmpty())clearSelection();
+            else if(filtered())resetFilters();
+            else list.smoothScrollToPosition(0);
+        });
         adapter=new BaseAdapter() {
             public int getCount() {return shown.size();}
             public Object getItem(int i) {return shown.get(i);}
@@ -179,37 +191,55 @@ public class LibraryScreen extends StudioScreen {
         if(!remote) {
             Button evening=chip(controls,"Ce soir",true,this::tonight);
             android.graphics.drawable.Drawable moon=getDrawable(R.drawable.ic_moon).mutate();
-            moon.setTint(ui.paper);
+            moon.setTint(Atelier.CREAM);
             moon.setBounds(0,0,dp(17),dp(17));
             evening.setCompoundDrawables(moon,null,null,null);
             evening.setCompoundDrawablePadding(dp(6));
-            chip(controls,smart==0?"Filtres":Tonight.FILTERS[smart],smart!=0,()->new AlertDialog.Builder(this)
-                .setTitle("Filtres de la collection")
-                .setSingleChoiceItems(Tonight.FILTERS,smart,(d,i)->{smart=i;d.dismiss();filters();apply();list.setSelection(0);})
-                .setNegativeButton("Fermer",null).show());
         }
-        chip(controls,status.isEmpty()?"Statut":status,!status.isEmpty(),()->{
-            List<String> options=new ArrayList<>();
-            options.add("Tous les statuts");
-            options.addAll(Arrays.asList(Shelf.STATES));
-            new AlertDialog.Builder(this).setTitle("Statut").setItems(options.toArray(new String[0]),(d,i)->{
-                status=i==0?"":options.get(i);
-                reload();
-            }).show();
-        });
+        int count=(smart==0?0:1)+(favorites?1:0)+(status.isEmpty()?0:1)+(group.isEmpty()?0:1);
+        chip(controls,count==0?"Filtres":"Filtres · "+count,count>0,this::filterMenu);
         chip(controls,SORT[sort]+(sort==1||sort==3?" ↑":" ↓"),false,()->new AlertDialog.Builder(this).setTitle("Trier par")
             .setSingleChoiceItems(SORT,sort,(d,i)->{
                 sort=i;
                 if (!remote) settings.edit().putInt("sort",i).apply();
                 d.dismiss();
                 reload();
+                list.setSelection(0);
             }).show());
-        if (remote) {
-            chip(controls,"Actualiser",false,this::refresh);
-        } else {
-            chip(controls,"★ Favoris",favorites,()->{favorites=!favorites;reload();});
-            chip(controls,group.isEmpty()?"Dossiers":group,!group.isEmpty(),this::chooseGroup);
+        if (remote) chip(controls,"Actualiser",false,this::refresh);
+    }
+
+    private void filterMenu() {
+        List<String> options=new ArrayList<>();
+        options.add("Statut   ·   "+(status.isEmpty()?"Tous":status));
+        if(!remote) {
+            options.add("Progression   ·   "+Tonight.FILTERS[smart]);
+            options.add("Dossier   ·   "+(group.isEmpty()?"Tous":group));
+            options.add(favorites?"✓  Favoris uniquement":"☆  Favoris uniquement");
         }
+        new AlertDialog.Builder(this).setTitle("Filtrer ma liste")
+            .setItems(options.toArray(new String[0]),(d,i)->{
+                if(i==0)chooseStatus();
+                if(i==1)new AlertDialog.Builder(this).setTitle("Progression")
+                    .setSingleChoiceItems(Tonight.FILTERS,smart,(dialog,n)->{
+                        smart=n;dialog.dismiss();filters();apply();list.setSelection(0);
+                    }).setNegativeButton("Fermer",null).show();
+                if(i==2)chooseGroup();
+                if(i==3){favorites=!favorites;reload();list.setSelection(0);}
+            }).setNeutralButton("Tout effacer",(d,i)->resetFilters()).setNegativeButton("Fermer",null).show();
+    }
+
+    private void chooseStatus() {
+        List<String> options=new ArrayList<>();
+        options.add("Tous les statuts");
+        options.addAll(Arrays.asList(Shelf.STATES));
+        new AlertDialog.Builder(this).setTitle("Statut")
+            .setSingleChoiceItems(options.toArray(new String[0]),Math.max(0,options.indexOf(status)),(dialog,i)->{
+                status=i==0?"":options.get(i);
+                dialog.dismiss();
+                reload();
+                list.setSelection(0);
+            }).show();
     }
 
     private void chooseGroup() {
@@ -288,7 +318,7 @@ public class LibraryScreen extends StudioScreen {
         if (remote&&loading) msg="Actualisation de ta liste…";
         else if (remote&&!error.isEmpty()) msg=error;
         else if (remote&&!Mal.prefs(this).contains("access")) msg="Connecte MyAnimeList dans Espace → Réglages.";
-        else if (source.isEmpty()) msg=remote?"Ta liste est vide.":"Utilise + pour ajouter un épisode ou choisis un animé dans Découvrir.";
+        else if (source.isEmpty()) msg=remote?"Ta liste est vide.":"Sur ce téléphone";
         else if(shown.isEmpty())msg=smart==1 && settings.getBoolean("privatePlayback",false) ?
             "Reprises masquées dans les réglages.":"Aucun résultat";
         else if(!remote) {
@@ -301,6 +331,17 @@ public class LibraryScreen extends StudioScreen {
         changeSource.setVisibility(selected.isEmpty() && !filtered()?View.VISIBLE:View.GONE);
         reset.setVisibility(filtered() && selected.isEmpty()?View.VISIBLE:View.GONE);
         summary.setText(msg);
+        boolean intro=!remote && source.isEmpty() && !filtered();
+        list.setVisibility(intro?View.GONE:View.VISIBLE);
+        empty.setVisibility(intro?View.VISIBLE:View.GONE);
+        if(intro && empty.getChildCount()==0) {
+            text(empty,"Ta première série",21,ui.ink);
+            text(empty,"Ajoute une série depuis sa fiche pour retrouver tes épisodes ici.",15,ui.muted)
+                .setGravity(Gravity.CENTER);
+            gap(empty,8);
+            button(empty,"Découvrir les animés",true,()->startActivity(new Intent(this,Explore.class)
+                .putExtra("tab",START).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP)));
+        }
         adapter.notifyDataSetChanged();
     }
 
