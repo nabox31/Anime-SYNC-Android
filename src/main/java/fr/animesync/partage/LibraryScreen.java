@@ -320,6 +320,7 @@ public class LibraryScreen extends StudioScreen {
 
     private void apply() {
         String term=CollectionData.normalize(query);
+        TitleSearch.Query titleQuery=new TitleSearch.Query(term);
         shown.clear();
         for (JSONObject row:source) {
             if (!status.isEmpty()&&!status.equals(row.optString("status"))) continue;
@@ -327,7 +328,7 @@ public class LibraryScreen extends StudioScreen {
             if (favorites&&!row.optBoolean("favorite")) continue;
             String key=CollectionData.key(row);
             if(!Tonight.match(smart,row,recent.containsKey(key),pinned.contains(key)))continue;
-            if (term.isEmpty() || CollectionData.matches(row,term) ||
+            if (term.isEmpty() || titleQuery.matches(row) ||
                     CollectionData.normalize(row.optString("group")).contains(term)) shown.add(row);
         }
         String msg=(remote?"MyAnimeList":"Sur ce téléphone")+"   ·   "+shown.size()+" résultat"+(shown.size()==1?"":"s");

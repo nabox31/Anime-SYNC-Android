@@ -26,14 +26,7 @@ final class CollectionData {
     }
 
     static boolean matches(JSONObject row, String query) {
-        if (normalize(row.optString("title")).contains(query)) return true;
-        JSONObject media = row.optJSONObject("media");
-        JSONObject names = media == null ? null : media.optJSONObject("title");
-        if (names == null) return false;
-        for (String field : new String[]{"english","native","romaji"}) {
-            if (!names.isNull(field) && normalize(names.optString(field)).contains(query)) return true;
-        }
-        return false;
+        return new TitleSearch.Query(query).matches(row);
     }
 
     static int duration(JSONObject row) {

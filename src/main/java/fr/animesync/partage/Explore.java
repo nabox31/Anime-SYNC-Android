@@ -18,6 +18,9 @@ public class Explore extends StudioScreen {
     private final DiscoverFilter filter=new DiscoverFilter();
     private final ExecutorService worker=Executors.newFixedThreadPool(2);
     private Future<?> ongoing;
+    private okhttp3.Call activeCall;
+    private SearchBar searchBar;
+    private JSONArray starter;
     private LinearLayout feed,choices,nav,resume,heading,footer;
     private ScrollView scroll;
     private String message="",cacheName;
@@ -38,6 +41,11 @@ public class Explore extends StudioScreen {
         }
         if (getIntent().getIntExtra("tab",START)==AGENDA) filter.reset(4);
         if (state!=null) {filter.restore(state); slide=state.getInt("slide"); allTrends=state.getBoolean("all");}
+        if(state!=null && state.containsKey("searchDraft")){
+            String draft=state.getString("searchDraft","");
+            filter.reset(draft.isEmpty()?0:5);
+            filter.term=draft;
+        }
         LinearLayout bar=line(page);
         ImageView mark=new ImageView(this);
         mark.setImageResource(R.drawable.app_icon);
@@ -49,10 +57,21 @@ public class Explore extends StudioScreen {
         word.setMaxLines(1);
         word.setAutoSizeTextTypeUniformWithConfiguration(15,22,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         expand(word);
-        icon(bar,R.drawable.ic_search,"Rechercher",()->filter.dialog(this,false,this::select));
-        icon(bar,R.drawable.ic_filters,"Filtres avancés",()->filter.dialog(this,true,this::select));
+
+        icon(bar,R.drawable.ic_filters,"Filtres avancés",()->{searchBar.hideKeyboard();filter.dialog(this,this::select,searchBar.value());});
         if(!getIntent().hasExtra("attach"))icon(bar,R.drawable.ic_add,"Ajouter un épisode",
             ()->startActivity(new Intent(this,ImportScreen.class)));
+        page.setFocusableInTouchMode(true);
+        searchBar=new SearchBar(this,new SearchBar.Listener(){
+            public void changing(){cancelRequest();}
+            public void search(String term,boolean submitted){
+                if(filter.mode==5 && term.equals(filter.term) && !filter.filtered() && submitted && (loading||current>0))return;
+                allTrends=false;
+                filter.reset(term.isEmpty()?0:5);
+                filter.term=term;
+                select(submitted);
+            }
+        });
         choices=line(page);
         if (getIntent().getStringExtra("attach")!=null)
             text(page,"Choisis la fiche à associer à ta saison.",14,ui.accent);
@@ -76,6 +95,10 @@ public class Explore extends StudioScreen {
     }
 
     @Override void open(JSONObject row) {
+        if(filter.mode==5) {
+            DiscoverFilter.remember(settings,filter.term);
+            searchBar.hideKeyboard();
+        }
         startActivity(new Intent(this,AnimeDetail.class).putExtra("media",row.toString())
             .putExtra("attach",getIntent().getStringExtra("attach")));
     }
@@ -251,9 +274,18 @@ public class Explore extends StudioScreen {
         gap(resume,10);
     }
 
-    private void select() {
+    private void cancelRequest() {
         generation++;
-        if (ongoing!=null) ongoing.cancel(true);
+        if(activeCall!=null)activeCall.cancel();
+        if(ongoing!=null)ongoing.cancel(true);
+        activeCall=null;
+        loading=false;
+    }
+
+    private void select(){select(false);}
+    private void select(boolean submitted) {
+        cancelRequest();
+        searchBar.sync(filter.term);
         current=0;
         more=false;
         loading=false;
@@ -268,6 +300,7 @@ public class Explore extends StudioScreen {
         footer.removeAllViews();
         fillDock(nav,filter.mode==4?AGENDA:START,this::top);
         word.setText(filter.mode==4?"Agenda":"Anime-SYNC");
+        choices.setVisibility(filter.mode==5?View.GONE:View.VISIBLE);
         if (filter.mode==4) {
             segment(choices,"Tout",!filter.tracked,()->{if(filter.tracked){filter.tracked=false;select();}});
             segment(choices,"Ma liste",filter.tracked,()->{if(!filter.tracked){filter.tracked=true;select();}});
@@ -308,14 +341,20 @@ public class Explore extends StudioScreen {
                 segment(choices,new String[]{"Découvrir","Top","Saison","Genres"}[i],i==filter.mode,()->choose(tab));
             }
             if (!home()) {
-                TextView name=text(heading,filter.heading(),24,ui.ink);
+                String nameText=filter.mode==5 ? "Résultats" : filter.heading();
+                TextView name=text(heading,nameText,filter.mode==5?19:24,ui.ink);
                 name.setMaxLines(2);
                 name.setEllipsize(TextUtils.TruncateAt.END);
             }
             if (!filter.description().isEmpty()) text(heading,filter.description(),14,ui.accent);
             if(filter.mode==5 && filter.term.length()>=2 && !getIntent().hasExtra("attach")) {
-                button(heading,"Chercher aussi dans Regarder",false,()->startActivity(
-                    new Intent(this,VoirScreen.class).putExtra("search",filter.term)));
+                String lookup=TitleSearch.lookup(filter.term);
+                if(!lookup.equalsIgnoreCase(filter.term))text(heading,"Recherche de « "+lookup+" »",14,ui.muted);
+                chip(heading,"Chercher aussi dans Regarder",false,()->{
+                    DiscoverFilter.remember(settings,filter.term);
+                    searchBar.hideKeyboard();
+                    startActivity(new Intent(this,VoirScreen.class).putExtra("search",filter.term));
+                });
             }
         }
         gap(heading,6);
@@ -347,8 +386,18 @@ public class Explore extends StudioScreen {
             else if ("Tendances".equals(cacheName)) items=new JSONArray(Feeds.read(getAssets().open("starter.json")));
             if (filter.mode==4) items=Feeds.cachedAgenda(items,parameters);
         } catch (Exception ignored) { items=new JSONArray(); }
+        if(simpleSearch()) {
+            offlineSearch();
+            if(filter.term.codePointCount(0,filter.term.length())==1 && !submitted) {
+                drawFeed();
+                footer.removeAllViews();
+                text(footer,"Ajoute une lettre ou touche la loupe du clavier pour rechercher en ligne.",14,ui.muted);
+                return;
+            }
+        }
         request(1);
     }
+    private boolean simpleSearch(){return filter.mode==5 && !filter.term.isEmpty() && !filter.filtered();}
 
     private void request(int number) {
         loading=true;
@@ -356,13 +405,26 @@ public class Explore extends StudioScreen {
         if(number==1 && feed.getChildCount()==0)drawFeed();else drawStatus();
         int version=generation;
         boolean agenda=filter.mode==4;
-        String variables=parameters.toString();
+        final okhttp3.Call call;
+        try {
+            call=Feeds.catalogueCall(this,agenda,new JSONObject(parameters.toString()).put("page",number));
+        }catch(Exception e){loading=false;message="Recherche indisponible.";drawStatus();return;}
+        activeCall=call;
         ongoing=worker.submit(()->{
             try {
-                JSONObject data=Feeds.load(this,agenda,new JSONObject(variables).put("page",number));
+                JSONObject data=Feeds.cataloguePage(call,agenda);
                 runOnUiThread(()->{
                     if (version!=generation || isDestroyed()) return;
                     JSONArray incoming=data.optJSONArray("items");
+                    if(number==1 && simpleSearch() && incoming.length()==0 && items.length()>0) {
+                        loading=more=false;
+                        current=1;
+                        message="Titres proches trouvés sur cet appareil.";
+                        drawFeed();
+                        return;
+                    }
+                    if(number==1 && simpleSearch() && incoming.length()>0)
+                        getSharedPreferences("discover",0).edit().putString("lastSearch",incoming.toString()).apply();
                     if (number==1) items=incoming;
                     else for (int i=0;i<incoming.length();i++) items.put(incoming.opt(i));
                     if (number==1 && cacheName!=null)
@@ -377,7 +439,7 @@ public class Explore extends StudioScreen {
                     if (version!=generation || isDestroyed()) return;
                     loading=false;
                     boolean local=number==1 && filter.mode==5 && !filter.term.isEmpty() && !filter.filtered();
-                    if (local) offlineSearch();
+
                     message=local&&items.length()>0?"Hors connexion · Résultats sur cet appareil":
                         items.length()>0?"Données en mémoire · Actualisation indisponible.":"Cette sélection est indisponible.";
                     if(local)drawFeed();else drawStatus();
@@ -387,29 +449,62 @@ public class Explore extends StudioScreen {
     }
 
     private void offlineSearch() {
-        String query=CollectionData.normalize(filter.term);
-        Map<Integer,JSONObject> cached=new LinkedHashMap<>();
-        for (JSONObject row:collection.seasons.values()) {
-            JSONObject saved=row.optJSONObject("media");
-            if (saved!=null && CollectionData.matches(row,query)) cached.put(saved.optInt("id"),saved);
+        android.content.SharedPreferences cache=getSharedPreferences("discover",0);
+        if(starter==null)try {
+            starter=new JSONArray(Feeds.read(getAssets().open("starter.json")));
+        }catch(Exception ignored){starter=new JSONArray();}
+        JSONArray[] sources=new JSONArray[5];
+        sources[0]=starter;
+        int index=1;
+        for(String key:new String[]{"lastSearch","Tendances","Classement","Agenda"}) {
+            String raw=cache.getString(key,"");
+            if(!raw.isEmpty())try{
+                sources[index]=key.equals("lastSearch")?new JSONArray(raw):new JSONObject(raw).optJSONArray("items");
+            }catch(JSONException ignored){}
+            index++;
         }
-        try {
-            JSONArray starter=new JSONArray(Feeds.read(getAssets().open("starter.json")));
-            for (int i=0;i<starter.length();i++) {
-                JSONObject saved=starter.getJSONObject(i);
-                if (CollectionData.matches(new JSONObject().put("media",saved),query))
-                    cached.putIfAbsent(saved.optInt("id"),saved);
-            }
-        } catch (Exception ignored) {}
-        items=new JSONArray(cached.values());
+        items=TitleSearch.local(filter.term,collection.seasons.values(),sources);
     }
 
     private void drawFeed() {
         feed.removeAllViews();
         if (filter.mode==4) drawAgenda();
         else if(home()) drawHome();
+        else if(filter.mode==5)drawSearchResults();
         else drawPosters(items);
         drawStatus();
+    }
+
+    private void drawSearchResults() {
+        for(int i=0;i<items.length();i++) {
+            JSONObject media=items.optJSONObject(i);
+            if(media==null)continue;
+            LinearLayout row=line(feed);
+            row.setBackground(panel(ui.surface,14));
+            row.setPadding(dp(8),dp(6),dp(10),dp(6));
+            row.addView(cover(media,37,52));
+            LinearLayout info=column();
+            info.setPadding(dp(10),0,0,0);
+            row.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+            String name=title(media);
+            TextView label=text(info,name,16,ui.ink);
+            label.setMaxLines(2);
+            label.setEllipsize(TextUtils.TruncateAt.END);
+            JSONObject names=media.optJSONObject("title");
+            String alt=names!=null&&!names.isNull("english")?names.optString("english"):"";
+            if(alt.equalsIgnoreCase(name))alt=Feeds.title(media);
+            String details=Feeds.formats(media);
+            if(!alt.isEmpty()&&!alt.equalsIgnoreCase(name))details+=(details.isEmpty()?"":"  ·  ")+alt;
+            if(!details.isEmpty()){
+                TextView subtitle=text(info,details,13,ui.muted);
+                subtitle.setSingleLine(true);
+                subtitle.setEllipsize(TextUtils.TruncateAt.END);
+            }
+            row.setFocusable(true);
+            row.setContentDescription("Ouvrir "+name+(details.isEmpty()?"":", "+details));
+            row.setOnClickListener(v->open(media));
+            gap(feed,5);
+        }
     }
 
     private void drawStatus() {
@@ -421,9 +516,9 @@ public class Explore extends StudioScreen {
         }
         if (!message.isEmpty()) {
             text(footer,message,14,ui.muted);
-            button(footer,"Réessayer",false,()->request(current+1));
+            if(current==0 || more)button(footer,"Réessayer",false,()->request(current+1));
         } else if (!loading) {
-            if (items.length()==0) text(footer,filter.mode==4?"Aucune diffusion sur cette période.":"Aucun résultat avec ces filtres.",16,ui.muted);
+            if (items.length()==0) text(footer,filter.mode==4?"Aucune diffusion sur cette période.":simpleSearch()?"Aucun titre trouvé. Essaie un mot du titre ou son nom japonais.":"Aucun résultat avec ces filtres.",16,ui.muted);
             if (more) button(footer,"Afficher la suite",false,()->request(current+1));
         }
         gap(footer,12);
@@ -590,12 +685,14 @@ public class Explore extends StudioScreen {
     @Override public void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         filter.save(state);
+        if(!searchBar.value().equals(filter.term))state.putString("searchDraft",searchBar.value());
         state.putInt("slide",slide);
         state.putBoolean("all",allTrends);
     }
 
     @Override public void onDestroy() {
-        generation++;
+        searchBar.cancel();
+        cancelRequest();
         worker.shutdownNow();
         super.onDestroy();
     }
