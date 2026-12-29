@@ -16,6 +16,7 @@
  <activity android:name=".UpdateScreen" android:exported="false" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"/>
  <activity android:name="fr.animesync.partage.Home" android:exported="true" android:launchMode="singleTop">
 
+ <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="discord-1587546686950211647"/></intent-filter>
  <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="fr.animesync.atelier.beta" android:host="oauth" android:path="/callback"/></intent-filter>
  </activity>
  <activity android:name="fr.animesync.partage.Explore" android:exported="true">
