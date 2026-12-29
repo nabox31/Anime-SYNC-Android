@@ -76,8 +76,22 @@ final class Feeds {
         return query(c,"playback.graphql",new JSONObject().put("id",id)).getJSONObject("Media");
     }
 
-    static JSONObject load(Context c,boolean agenda,JSONObject vars) throws Exception {
-        JSONObject feed=query(c,agenda?"agenda.graphql":"explore.graphql",vars).getJSONObject("Page");
+    private static final okhttp3.OkHttpClient catalogue=new okhttp3.OkHttpClient.Builder()
+        .callTimeout(15,java.util.concurrent.TimeUnit.SECONDS).build();
+
+    static okhttp3.Call catalogueCall(Context c,boolean agenda,JSONObject vars)throws Exception {
+        String graph=read(c.getAssets().open(agenda?"agenda.graphql":"explore.graphql"));
+        String json=new JSONObject().put("query",graph).put("variables",vars).toString();
+        return catalogue.newCall(new okhttp3.Request.Builder().url("https://graphql.anilist.co")
+            .post(okhttp3.RequestBody.create(json,okhttp3.MediaType.get("application/json"))).build());
+    }
+
+    static JSONObject cataloguePage(okhttp3.Call call,boolean agenda)throws Exception {
+        JSONObject feed;
+        try(okhttp3.Response response=call.execute()) {
+            if(!response.isSuccessful() || response.body()==null)throw new IOException("Catalogue indisponible");
+            feed=new JSONObject(response.body().string()).getJSONObject("data").getJSONObject("Page");
+        }
         JSONArray raw=feed.getJSONArray(agenda?"airingSchedules":"media");
         JSONArray rows=new JSONArray();
         for (int i=0;i<raw.length();i++) {

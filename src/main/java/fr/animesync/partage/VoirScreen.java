@@ -177,11 +177,16 @@ public final class VoirScreen extends StudioScreen {
     }
 
     private void lookup(int index) {
-        String term=matching?queries.get(index):field.getText().toString().trim();
+        String typed=field.getText().toString().trim();
+        String term=matching?queries.get(index):index==0?TitleSearch.lookup(typed):typed;
         if(term.length()==1){manualSearch(0);return;}
         int page=pageNumber;
         fetch(body,term.isEmpty()?"Chargement du catalogue…":"Recherche de « "+term+" »…",
             VoirCatalogue.list(term,page),doc->VoirCatalogue.results(doc,page),found->{
+                if(!matching && index==0 && found.cards.isEmpty() && !term.equalsIgnoreCase(typed)) {
+                    lookup(1);
+                    return;
+                }
                 if(!found.cards.isEmpty() || results==null || index==0)results=found;
                 if(matching) {
                     Card exact=found.exact(queries);
@@ -198,6 +203,8 @@ public final class VoirScreen extends StudioScreen {
         boolean browse=field.getText().toString().trim().isEmpty();
         if(results.cards.isEmpty()) {
             text(body,browse?"Le catalogue n’est pas disponible.":"Aucun titre trouvé. Essaie un titre plus court ou en anglais.",16,ui.muted);
+            if(!browse)button(body,"Chercher dans les fiches animés",true,()->startActivity(
+                new Intent(this,Explore.class).putExtra("query",field.getText().toString().trim())));
             button(body,browse?"Réessayer":"Voir le catalogue",false,()->{
                 if(browse)lookup(0);else field.setText("");
             });

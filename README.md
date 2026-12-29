@@ -2,7 +2,7 @@
 
 Une bibliothèque Android pour découvrir des animés, regarder et suivre ses épisodes et organiser sa semaine. Toute la collection locale fonctionne sans compte.
 
-**[Télécharger l’APK 3.1.0](https://github.com/nabox31/Anime-SYNC-Android/releases/download/partage-v3.1.0/Anime-SYNC-Partage-3.1.0.apk)** · [Notes de version](https://github.com/nabox31/Anime-SYNC-Android/releases/tag/partage-v3.1.0) · [Archives](https://github.com/nabox31/Anime-SYNC-Android/releases)
+**[Télécharger l’APK 3.1.1](https://github.com/nabox31/Anime-SYNC-Android/releases/download/partage-v3.1.1/Anime-SYNC-Partage-3.1.1.apk)** · [Notes de version](https://github.com/nabox31/Anime-SYNC-Android/releases/tag/partage-v3.1.1) · [Archives](https://github.com/nabox31/Anime-SYNC-Android/releases)
 
 <p>
   <img src="docs/atelier-accueil-300.png" alt="Accueil, titre à la une et tendances" width="24%">
@@ -17,11 +17,17 @@ Une bibliothèque Android pour découvrir des animés, regarder et suivre ses é
 
 | Onglet | Actions |
 | --- | --- |
-| **Accueil** | Reprends une vidéo, ouvre la suite d’une série ou fais glisser la sélection à la une. Utilise la loupe pour trouver une fiche et **+** pour ajouter un épisode. |
+| **Accueil** | Reprends une vidéo, ouvre la suite d’une série ou fais glisser la sélection à la une. Saisis un titre dans la barre de recherche pour ouvrir sa fiche et **+** pour ajouter un épisode. |
 | **Regarder** | Parcours le catalogue vidéo. Choisis la saison, la langue et le numéro de l’épisode. |
 | **Agenda** | Consulte les prochaines diffusions sur sept jours ou choisis un jour. **Ma liste** limite le calendrier aux séries associées à une fiche. |
 | **Ma liste** | Retrouve tes saisons, combine les filtres et prépare une séance avec **Ce soir**. |
 | **Espace** | Suis ton objectif hebdomadaire, consulte le journal, ouvre les réglages ou change de thème avec le soleil ou la lune. |
+
+### Trouver un animé
+
+Dans **Accueil**, écris directement dans **Rechercher un animé…**. Dès la deuxième lettre, Atelier cherche pendant la saisie. Pour un titre d’un seul caractère, valide avec la loupe du clavier. Touche un résultat pour ouvrir sa fiche. Le format, l’année et le titre alternatif s’affichent quand ils sont connus.
+
+**SNK**, **JJK**, **MHA** et **HxH** fonctionnent aussi dans **Regarder**. Depuis l’accueil, **Chercher aussi dans Regarder** reprend la saisie pour trouver les épisodes. Les fiches de ta collection et celles en mémoire peuvent ressortir avec un accent manquant, des mots dans un autre ordre ou une petite faute. Une recherche validée ou suivie de l’ouverture d’une fiche se retrouve dans la barre vide.
 
 Le thème sombre est activé si tu n’as encore jamais choisi de thème. Les préférences enregistrées sont conservées.
 
@@ -31,7 +37,7 @@ Chaque fiche regroupe **Infos**, **À découvrir** et **Carnet**. Tu peux passer
 
 ## Regarder dans l’application
 
-1. Touche **Regarder** dans la barre du bas. Parcours le catalogue Voiranime ou saisis un titre. La recherche démarre après deux caractères. Depuis les résultats de la loupe sur l’accueil, **Chercher aussi dans Regarder** reprend la même requête dans le catalogue vidéo.
+1. Touche **Regarder** dans la barre du bas. Parcours le catalogue Voiranime ou saisis un titre. La recherche démarre après deux caractères. Depuis les résultats de recherche sur l’accueil, **Chercher aussi dans Regarder** reprend la même requête dans le catalogue vidéo.
 2. Ouvre la série et choisis la saison, la saga ou le film. Sélectionne **VOSTFR** ou **VF**. Les épisodes disponibles peuvent différer selon la langue. Pour les longues séries, les numéros sont regroupés par tranches de 60.
 3. Touche un numéro ou **Lire l’épisode**. Les lecteurs sont recherchés automatiquement. La vidéo démarre dans Atelier dès qu’un flux compatible répond. Tu peux reprendre la lecture, changer de source ou passer à la suite dans le même écran.
 4. **＋ Ma liste** ajoute la saison à ta collection locale. Si ses épisodes sont chargés, leurs pages sont mémorisées pour la langue affichée. Utilise **Actualiser** sur la fiche pour vérifier les nouveautés.
@@ -102,12 +108,12 @@ Les liens collés sont traités à la demande. L’analyse statique lit les bali
 
 Android 8 ou plus récent. L’application utilise Internet et l’état de la connexion réseau. Aucun accès général aux fichiers ni service d’accessibilité n’est requis.
 
-**Depuis Atelier 2.1.0 à 3.0.0**, installe la 3.1.0 par-dessus la version existante. Ces versions ont le même identifiant et la même signature.
+**Depuis Atelier 2.1.0 à 3.0.0**, installe la 3.1.1 par-dessus la version existante. Ces versions ont le même identifiant et la même signature.
 
 **Depuis la 2.0.0**, garde l’ancienne application pendant le transfert. La signature ayant changé avec la 2.1.0, les versions Atelier utilisent une installation séparée sous l’identifiant `fr.animesync.atelier`.
 
 1. Dans la 2.0.0, ouvre **Mon espace → Exporter ma collection en JSON**. Enregistre le fichier dans tes documents.
-2. Installe l’APK 3.1.0, puis ouvre **Espace → Bilan → Importer une sauvegarde JSON**.
+2. Installe l’APK 3.1.1, puis ouvre **Espace → Bilan → Importer une sauvegarde JSON**.
 3. Vérifie le nombre de saisons et valide la fusion. Contrôle les favoris, la progression et le carnet avant de retirer une ancienne version.
 
 Le fichier contient tes saisons, ton journal et ton carnet. Il ne contient aucun jeton de connexion. Lors d’une fusion, l’application garde la progression la plus avancée de chaque saison, réunit les favoris et conserve les notes locales en cas de conflit. Elle accepte les exports JSON de version 1 jusqu’à 16 Mo. Le journal conserve les 1 000 derniers épisodes distincts.
