@@ -14,13 +14,15 @@ import java.text.DateFormat;
 
 public class AnimeDetail extends StudioScreen {
     private JSONObject media;
-    private LinearLayout body,progress,info,extras,notebook;
+    private LinearLayout body,progress,info,extras,notebook,tabs;
+    private int tab;
     private int id,mal;
     private String attach;
     private boolean ready;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if(state!=null)tab=state.getInt("tab");
         Intent i=getIntent();
         attach=i.getStringExtra("attach");
         id=i.getIntExtra("id",0);
@@ -60,6 +62,7 @@ public class AnimeDetail extends StudioScreen {
                     extras.removeAllViews();
                     related(false);
                     related(true);
+                    if(extras.getChildCount()==0)text(extras,"Aucun titre lié pour le moment.",15,ui.muted);
                 });
             } catch (Exception e) {
                 runOnUiThread(()->{
@@ -80,33 +83,31 @@ public class AnimeDetail extends StudioScreen {
 
     private void render() {
         body.removeAllViews();
-        FrameLayout hero=new FrameLayout(this);
-        hero.setBackground(panel(ui.wash,16));
-        hero.setClipToOutline(true);
-        body.addView(hero,new LinearLayout.LayoutParams(-1,dp(156)));
-        hero.addView(new NightSky(this),-1,-1);
-        ImageView art=new ImageView(this);
-        art.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        hero.addView(art,-1,-1);
-        posters.load(media.isNull("bannerImage")?Feeds.cover(media):media.optString("bannerImage"),art);
-        gap(body,10);
-        LinearLayout headline=line(body);
-        headline.addView(cover(media,74,108));
+        FrameLayout hero=backdrop(body,Math.max(212,Math.min(295,getResources().getConfiguration().screenWidthDp*3/5)),
+            Feeds.cover(media),media.optString("bannerImage"));
+        if(media.optInt("averageScore")>0)badge(hero,"★  "+media.optInt("averageScore")+" / 100");
+        LinearLayout caption=overlay(hero);
+        LinearLayout headline=line(caption);
+        headline.addView(cover(media,66,95));
         LinearLayout labels=column();
         labels.setPadding(dp(13),0,0,0);
         headline.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
-        text(labels,Feeds.formats(media)+(media.optInt("averageScore")>0?"   ·   ★ "+media.optInt("averageScore")+"/100":""),13,ui.accent);
-        text(labels,title(media),23,ui.ink);
-        if (!title(media).equals(Feeds.title(media))) text(labels,Feeds.title(media),14,ui.muted);
+        fit(text(labels,Feeds.formats(media),13,0xffeeeeff),10,13);
+        TextView name=text(labels,title(media),23,Atelier.CREAM);
+        name.setMaxLines(3);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        name.setAutoSizeTextTypeUniformWithConfiguration(14,23,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         String facts=media.optInt("episodes")>0?media.optInt("episodes")+" ép.":"Total à confirmer";
         if (media.optInt("duration")>0) facts+="   ·   "+media.optInt("duration")+" min";
-        text(labels,facts,14,ui.muted);
-        gap(body,12);
+        fit(text(labels,facts,14,0xffdedeea),10,14);
+        gap(body,10);
         progress=column();
         info=column();
         notebook=column();
         extras=column();
         body.addView(progress);
+        gap(body,5);
+        tabs=line(body);
         body.addView(info);
         body.addView(notebook);
         body.addView(extras);
@@ -114,6 +115,8 @@ public class AnimeDetail extends StudioScreen {
         tracking();
         describe();
         notes();
+        selectTab(tab);
+        gap(body,10);
         LinearLayout links=rail(body);
         chip(links,"AniList",false,()->web(link()));
         if (media.optInt("idMal")>0) chip(links,"MyAnimeList",false,()->web("https://myanimelist.net/anime/"+media.optInt("idMal")));
@@ -121,12 +124,30 @@ public class AnimeDetail extends StudioScreen {
         gap(body,18);
     }
 
+    private void selectTab(int index) {
+        tab=index;
+        tabs.removeAllViews();
+        segment(tabs,"Infos",tab==0,()->selectTab(0));
+        segment(tabs,"À découvrir",tab==1,()->selectTab(1));
+        segment(tabs,"Carnet",tab==2,()->selectTab(2));
+        info.setVisibility(tab==0?View.VISIBLE:View.GONE);
+        extras.setVisibility(tab==1?View.VISIBLE:View.GONE);
+        notebook.setVisibility(tab==2?View.VISIBLE:View.GONE);
+    }
+
+    @Override public void onSaveInstanceState(Bundle state) {
+        state.putInt("tab",tab);
+        super.onSaveInstanceState(state);
+    }
+
     private void tracking() {
         progress.removeAllViews();
         CollectionData data=Shelf.read(this);
         JSONObject row=data.find(media);
         LinearLayout watch=line(progress);
-        expand(button(watch,PlaybackScreen.action(row),true,()->PlaybackScreen.watch(this,media,row)));
+        Button launch=button(watch,PlaybackScreen.action(row),true,()->PlaybackScreen.watch(this,media,row));
+        fit(launch,11,15);
+        expand(launch);
         button(watch,getString(R.string.episodes_title),false,()->PlaybackScreen.choose(this,media,row));
         JSONObject target=attach==null?null:data.seasons.get(attach);
         if (target!=null && target!=row && row==null) {
@@ -144,7 +165,7 @@ public class AnimeDetail extends StudioScreen {
             return;
         }
         if (row==null || !row.has("media")) {
-            button(progress,row==null?"Ajouter à ma liste à voir":"Associer cette fiche à ma saison",false,()->{
+            button(progress,row==null?"＋  Ajouter à ma liste":"Associer cette fiche à ma saison",false,()->{
                 Shelf.bookmark(this,media);
                 if (Shelf.read(this).find(media)==null) toast("Ce titre est déjà associé à une autre fiche.");
                 tracking();
@@ -152,7 +173,8 @@ public class AnimeDetail extends StudioScreen {
             if (row==null) return;
         }
         LinearLayout box=column();
-        box.setBackground(panel(ui.wash,14));
+        gap(progress,6);
+        box.setBackground(panel(ui.surface,14));
         box.setPadding(dp(13),dp(10),dp(13),dp(10));
         progress.addView(box);
         LinearLayout status=line(box);
@@ -161,10 +183,11 @@ public class AnimeDetail extends StudioScreen {
             Shelf.edit(this,row,"favorite",!row.optBoolean("favorite"));
             tracking();
         });
+        if(row.optInt("total")>0)progress(box,row.optInt("number")*100/row.optInt("total"));
         int left=CollectionData.remaining(row),duration=media.optInt("duration");
         if (left>0 && duration>0) text(box,CollectionData.time((long)left*duration)+" pour finir la saison",14,ui.accent);
         if (CollectionData.canAdvance(row)) {
-            button(box,"Valider l’épisode "+(row.optInt("number")+1),true,()->confirmNext(row,this::tracking));
+            button(box,"Valider l’épisode "+(row.optInt("number")+1),false,()->confirmNext(row,this::tracking));
         }
         LinearLayout actions=rail(box);
         chip(actions,"Ma collection",false,()->startActivity(new Intent(this,LibraryScreen.class).putExtra("filter",row.optString("title"))));
@@ -186,6 +209,7 @@ public class AnimeDetail extends StudioScreen {
 
     private void describe() {
         info.removeAllViews();
+        if (!title(media).equals(Feeds.title(media))) text(info,Feeds.title(media),15,ui.muted);
         JSONObject next=media.optJSONObject("nextAiringEpisode");
         int episode=media.optInt("airEpisode",next==null?0:next.optInt("episode"));
         long when=media.optLong("airingAt",next==null?0:next.optLong("airingAt"))*1000L;
@@ -228,7 +252,10 @@ public class AnimeDetail extends StudioScreen {
                 desc.setMaxLines(Integer.MAX_VALUE);
                 v.setVisibility(View.GONE);
             });
-            desc.post(()->{if (desc.getVisibility()==View.VISIBLE && desc.getLineCount()<5) reveal.setVisibility(View.GONE);});
+            desc.addOnLayoutChangeListener((v,a,b,c,d,e,f,g,h)->{
+                if(desc.getVisibility()==View.VISIBLE && desc.getLineCount()>0 && desc.getLineCount()<5)
+                    reveal.setVisibility(View.GONE);
+            });
         }
         JSONObject trailer=media.optJSONObject("trailer");
         if (trailer!=null && "youtube".equalsIgnoreCase(trailer.optString("site")) && trailer.optString("id").matches("[A-Za-z0-9_-]{11}")) {

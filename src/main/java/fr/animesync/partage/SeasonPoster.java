@@ -29,33 +29,33 @@ final class SeasonPoster extends FrameLayout {
         addView(art,-1,-1);
         View shade=new View(host);
         shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0x66101e25,0x00101e25,0x33101e25,0xe90a181e,0xff0a181e}));
+            new int[]{0x6610111e,0x0010111e,0x3310111e,0xe910101c,0xff10101c}));
         addView(shade,-1,-1);
         LinearLayout caption=new LinearLayout(host);
         caption.setOrientation(LinearLayout.VERTICAL);
         caption.setGravity(Gravity.BOTTOM);
         caption.setPadding(dp(11),0,dp(11),dp(10));
         addView(caption,-1,-1);
-        label=captionText(caption,11,0xffffb48e);
+        label=captionText(caption,11,0xffff9bb0);
         label.setLetterSpacing(0.06f);
         name=captionText(caption,16,Atelier.CREAM);
         name.setTypeface(Typeface.DEFAULT_BOLD);
-        detail=captionText(caption,12,0xffe6ece9);
+        detail=captionText(caption,12,0xffeaeaf4);
         for(TextView text:new TextView[]{label,name,detail}) {
             text.setMaxLines(text==name?2:1);
             text.setEllipsize(TextUtils.TruncateAt.END);
             text.setPadding(0,dp(1),0,dp(1));
-            text.setShadowLayer(dp(4),0,1,0xff071217);
+            text.setShadowLayer(dp(4),0,1,0xff090913);
         }
         progress=new ProgressBar(host,null,android.R.attr.progressBarStyleHorizontal);
-        progress.setProgressTintList(ColorStateList.valueOf(0xffffaa84));
-        progress.setProgressBackgroundTintList(ColorStateList.valueOf(0x66faf6ec));
+        progress.setProgressTintList(ColorStateList.valueOf(0xffff5374));
+        progress.setProgressBackgroundTintList(ColorStateList.valueOf(0x66fafaff));
         caption.addView(progress,-1,dp(9));
         badge=new TextView(host);
         badge.setTextSize(12);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
         badge.setTextColor(Atelier.CREAM);
-        badge.setBackground(Atelier.stock(host,0xe316292d,15));
+        badge.setBackground(Atelier.stock(host,0xeb141523,15));
         badge.setPadding(dp(8),dp(4),dp(8),dp(4));
         FrameLayout.LayoutParams tag=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.START);
         tag.setMargins(dp(10),dp(10),dp(46),0);
@@ -65,11 +65,11 @@ final class SeasonPoster extends FrameLayout {
         play.setTextSize(16);
         play.setTextColor(Atelier.CREAM);
         play.setBackground(new InsetDrawable(new RippleDrawable(ColorStateList.valueOf(0x55ffffff),
-            Atelier.stock(host,0xe016292d,22),null),dp(5)));
+            Atelier.stock(host,0xedc61e45,22),null),dp(5)));
         play.setFocusable(false);
         addView(play,new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.END));
         border=new View(host);
-        outline=Atelier.stock(host,0x33262e2d,16);
+        outline=Atelier.stock(host,0x44c32043,16);
         border.setBackground(outline);
         addView(border,-1,-1);
     }

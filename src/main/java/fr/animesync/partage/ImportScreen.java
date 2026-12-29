@@ -50,9 +50,14 @@ public class ImportScreen extends StudioScreen {
         ScrollView scroll=new ScrollView(this);page.addView(scroll);
         LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.setFocusableInTouchMode(true);scroll.addView(form);
 
-        ui.chapter(form,shared?"Épisode partagé":"Nouvelle lecture",100);
         gap(form,6);
-        button(form,sources.isEmpty()?"Lire un lien ou une vidéo":"Regarder · "+links.size()+" lien"+(links.size()>1?"s":""),true,()->watch(sources));
+        LinearLayout quick=column();
+        quick.setBackground(panel(ui.surface,18));
+        quick.setPadding(dp(14),dp(12),dp(14),dp(12));
+        form.addView(quick);
+        text(quick,shared?"Épisode partagé":"Lecture libre",20,ui.ink);
+        button(quick,sources.isEmpty()?"Lire un lien ou une vidéo":"Regarder · "+links.size()+" lien"+(links.size()>1?"s":""),true,()->watch(sources));
+        section(form,"Mon suivi");
         text(form,show!=null?(ep!=null?"Vérifie le numéro de l’épisode avant de continuer.":"Le lien indique la saison. Choisis l’épisode à regarder."):
             (!sources.isEmpty()?"Lecture libre ou, pour mémoriser ta position, choisis une série et un épisode.":shared?"Aucun lien HTTPS trouvé. Tu peux en coller un dans le lecteur.":"Renseigne la série et ta progression."),16,ui.muted);
         String subject=value(getIntent().getCharSequenceExtra(Intent.EXTRA_SUBJECT)).trim();

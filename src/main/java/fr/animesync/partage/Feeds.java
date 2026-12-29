@@ -104,6 +104,22 @@ final class Feeds {
         return new JSONObject().put("from",Math.max(start-1,now)).put("until",end);
     }
 
+    /** Reuse the weekly cache for a date or collection filter while the request runs. */
+    static JSONArray cachedAgenda(JSONArray week,JSONObject window) {
+        long from=window.optLong("from"),until=window.optLong("until");
+        JSONArray ids=window.optJSONArray("ids");
+        Set<Integer> wanted=new HashSet<>();
+        if(ids!=null)for(int i=0;i<ids.length();i++)wanted.add(ids.optInt(i));
+        JSONArray result=new JSONArray();
+        for(int i=0;i<week.length();i++) {
+            JSONObject item=week.optJSONObject(i);
+            if(!visible(item) || (ids!=null && !wanted.contains(item.optInt("id"))))continue;
+            long time=item.optLong("airingAt");
+            if(time>from && time<until)result.put(item);
+        }
+        return result;
+    }
+
     static String genre(String genre) {
         switch (genre) {
             case "Adventure": return "Aventure";

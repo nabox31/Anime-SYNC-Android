@@ -24,7 +24,7 @@ public final class VoirScreen extends StudioScreen {
     private final Runnable search=()->lookup(0);
     private Call pending;
     private ScrollView scroll;
-    private LinearLayout searchBar,body,section;
+    private LinearLayout searchBar,body,section,navigation;
     private EditText field;
     private TextView heading;
     private int pageNumber,requestedSeason,requestedNumber,gridPosition;
@@ -58,10 +58,17 @@ public final class VoirScreen extends StudioScreen {
         LinearLayout bar=line(page);
         icon(bar,R.drawable.ic_back,"Retour",this::back);
         heading=text(bar,getString(R.string.watch_title),24,ui.ink);
+        fit(heading,15,24);
         expand(heading);
-        text(bar,"VOIRANIME",12,ui.accent);
+        TextView source=text(bar,"Voiranime",12,ui.accent);
+        source.setPadding(dp(10),dp(5),dp(10),dp(5));
+        source.setBackground(panel(ui.surface,10));
+        gap(page,7);
         searchBar=line(page);
-        String term=state==null?(matching?queries.get(0):""):state.getString("query","");
+        String searchTerm=intent.getStringExtra("search");
+        if(searchTerm==null)searchTerm="";
+        if(searchTerm.length()>150)searchTerm=searchTerm.substring(0,150);
+        String term=state==null?(matching?queries.get(0):searchTerm):state.getString("query","");
         field=field(searchBar,"Rechercher un animé",term,765,InputType.TYPE_CLASS_TEXT);
         field.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(150)});
@@ -86,7 +93,13 @@ public final class VoirScreen extends StudioScreen {
         scroll=new ScrollView(this);
         page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         body=column();
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.addView(body);
+        navigation=dock(WATCH,()->{
+            if(field.length()>0)field.setText("");
+            else scroll.smoothScrollTo(0,0);
+            hideKeyboard();
+        });
         if(state!=null && state.containsKey("slug")) {
             restoredPart=state.getString("part","");
             language=state.getString("language",language);
@@ -133,6 +146,7 @@ public final class VoirScreen extends StudioScreen {
         LinearLayout actions=rail(parent);
         button(actions,"Réessayer",false,retry);
         if(selected!=null)chip(actions,"Autre série",false,this::back);
+        else if(field.length()>0)chip(actions,"Effacer",false,()->field.setText(""));
     }
 
     // Only the latest request may update the screen. Parse HTML off the UI thread.
@@ -195,20 +209,30 @@ public final class VoirScreen extends StudioScreen {
         else chip(row,"Tout voir",false,()->field.setText(""));
         gap(body,6);
         int columns=Math.max(2,Math.min(5,getResources().getConfiguration().screenWidthDp/174)),i=0;
+        int height=Math.max(93,Math.min(152,(getResources().getConfiguration().screenWidthDp-32)*2/(3*columns)));
+        Set<String> saved=new HashSet<>();
+        for(JSONObject series:Shelf.read(this).seasons.values()) {
+            String image=series.optString("image");
+            if(!image.isEmpty())saved.add(image);
+        }
         for(Card card:results.cards.values()) {
-            if(i++%columns==0)row=line(body);
+            if(i++%columns==0){row=line(body);row.setGravity(Gravity.TOP);}
             LinearLayout tile=column();
             row.addView(tile,new LinearLayout.LayoutParams(0,-2,1));
             tile.setPadding(dp(4),0,dp(4),dp(12));
-            View art=cover(card.art(),150,106);
-            tile.addView(art,-1,dp(106));
+            FrameLayout art=(FrameLayout)cover(card.art(),150,height);
+            tile.addView(art,-1,dp(height));
+            if(saved.contains(card.cover))badge(art,"✓  Ma liste");
+            gap(tile,4);
             TextView title=text(tile,card.title,15,ui.ink);
             title.setTypeface(Typeface.DEFAULT_BOLD);
-            title.setLines(2);
+            title.setMaxLines(2);
             title.setEllipsize(TextUtils.TruncateAt.END);
-            TextView genre=text(tile,card.genre,12,ui.muted);
-            genre.setSingleLine();
-            genre.setEllipsize(TextUtils.TruncateAt.END);
+            if(!card.genre.isEmpty() && !card.genre.matches("(?i)animes?")) {
+                TextView genre=text(tile,card.genre,12,ui.muted);
+                genre.setSingleLine();
+                genre.setEllipsize(TextUtils.TruncateAt.END);
+            }
             tile.setContentDescription("Ouvrir "+card.title);
             tile.setOnClickListener(v->{
                 gridPosition=scroll.getScrollY();
@@ -237,6 +261,7 @@ public final class VoirScreen extends StudioScreen {
         selected=card;
         hideKeyboard();
         searchBar.setVisibility(View.GONE);
+        navigation.setVisibility(View.GONE);
         heading.setText(R.string.episodes_title);
         scroll.scrollTo(0,0);
         fetch(body,card.title, VoirCatalogue.detail(card),doc->VoirCatalogue.series(doc,card),data->{
@@ -274,37 +299,63 @@ public final class VoirScreen extends StudioScreen {
 
     private void drawHeader() {
         body.removeAllViews();
-        gap(body,5);
-        LinearLayout hero=line(body);
-        hero.setBackground(panel(Atelier.INK,18));
-        hero.setPadding(dp(12),dp(13),dp(14),dp(13));
-        hero.addView(cover(selected.art(),111,116));
-        LinearLayout info=column();
-        hero.addView(info);
-        expand(info);
-        info.setPadding(dp(14),0,0,0);
         int size=series.parts.size();
-        text(info,size==1?"1 SAISON":size+" SECTIONS",12,0xffffae97);
-        TextView name=text(info,selected.title,22,Atelier.CREAM);
-        name.setMaxLines(3);
+        int width=getResources().getConfiguration().screenWidthDp;
+        FrameLayout hero=backdrop(body,Math.min(265,Math.max(180,width/2)),selected.cover,"");
+        LinearLayout info=overlay(hero);
+        TextView name=text(info,selected.title,24,Atelier.CREAM);
+        name.setMaxLines(2);
         name.setEllipsize(TextUtils.TruncateAt.END);
+        name.setAutoSizeTextTypeUniformWithConfiguration(16,24,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        String meta=size==1?part.label:size+" sections";
+        if(!selected.genre.isEmpty() && !selected.genre.matches("(?i)animes?"))meta+="   ·   "+selected.genre;
+        if(size>1 || !meta.equals(part.label))fit(text(info,meta,13,0xffdddded),11,13);
         String key=CollectionData.key(trackedName(),season());
-        if(Shelf.read(this).seasons.containsKey(key))text(info,"✓  Dans ta collection",14,Atelier.CREAM);
-        else button(info,"＋  Ma liste",true,this::save);
+        if(Shelf.read(this).seasons.containsKey(key))badge(hero,"✓  Dans ta collection");
+        else {
+            Button add=new Button(this);
+            ui.button(add,false);
+            add.setBackground(new android.graphics.drawable.InsetDrawable(panel(0xdf10111c,11),0,dp(7),0,dp(7)));
+            add.setText(R.string.save_to_list);
+            add.setPadding(dp(12),0,dp(12),0);
+            add.setTextSize(13);
+            add.setTextColor(Atelier.CREAM);
+            add.setOnClickListener(v->save());
+            FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-2,dp(48),Gravity.TOP|Gravity.START);
+            lp.setMargins(dp(12),dp(4),0,0);
+            hero.addView(add,lp);
+        }
         if(!series.summary.isEmpty()) {
             gap(body,5);
-            TextView caption=text(body,series.summary,14,ui.muted);
+            boolean hidden=settings.getBoolean("spoilers",false);
+            TextView caption=text(body,hidden?"Afficher le synopsis  ›":series.summary,14,hidden?ui.accent:ui.muted);
             caption.setMaxLines(2);
             caption.setEllipsize(TextUtils.TruncateAt.END);
-            caption.setOnClickListener(v->caption.setMaxLines(caption.getMaxLines()==2?100:2));
+            caption.setMinimumHeight(dp(44));
+            caption.setGravity(Gravity.CENTER_VERTICAL);
+            caption.setOnClickListener(v->{
+                boolean open=caption.getMaxLines()==2;
+                caption.setText(!open && hidden?"Afficher le synopsis  ›":series.summary);
+                caption.setTextColor(!open && hidden?ui.accent:ui.muted);
+                caption.setMaxLines(open?100:2);
+            });
         }
+        gap(body,5);
+        LinearLayout picker=line(body);
         if(size>1) {
-            Button season=button(body,part.label+"    ▾",false,this::choosePart);
+            Button season=button(picker,part.label+"    ▾",false,this::choosePart);
+            fit(season,11,15);
+            expand(season);
             season.setContentDescription("Changer de saison · "+part.label);
-        } else text(body,part.label,19,ui.ink);
-        LinearLayout languages=line(body);
+        } else {
+            TextView title=text(picker,part.label,19,ui.ink);
+            fit(title,13,19);
+            expand(title);
+        }
+        LinearLayout languages=new LinearLayout(this);
+        picker.addView(languages,new LinearLayout.LayoutParams(dp(part.languages.size()>1?144:82),-2));
         for(String lang:new String[]{"vostfr","vf"})if(part.allows(lang)) {
-            chip(languages,lang.toUpperCase(Locale.ROOT),lang.equals(language),()->{
+            segment(languages,lang.toUpperCase(Locale.ROOT),lang.equals(language),()->{
                 if(language.equals(lang))return;
                 direct=false;
                 language=lang;
@@ -312,8 +363,7 @@ public final class VoirScreen extends StudioScreen {
                 select(part);
             });
         }
-        languages.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));
-        chip(languages,"Actualiser",false,()->{direct=false;loadEpisodes(true);});
+        gap(body,5);
         section=column();
         body.addView(section);
     }
@@ -394,6 +444,7 @@ public final class VoirScreen extends StudioScreen {
         String lang=language.toUpperCase(Locale.ROOT);
         if(episodes.isEmpty()) {
             text(section,"Aucun épisode en "+lang+" pour cette saison.",16,ui.muted);
+            button(section,"Actualiser",false,()->loadEpisodes(true));
             return;
         }
         String key=CollectionData.key(trackedName(),season());
@@ -417,11 +468,22 @@ public final class VoirScreen extends StudioScreen {
         }
         int focus=next;
         String action=time.isEmpty()?"Lire l’épisode "+focus:"Reprendre l’ép. "+focus+"  ·  "+time;
-        button(section,"▶    "+action,true,()->play(focus));
+        Button startButton=button(section,"▶    "+action,true,()->play(focus));
+        fit(startButton,11,16);
+        startButton.setLayoutParams(new LinearLayout.LayoutParams(-1,-2));
+        gap(section,4);
         LinearLayout rowHeader=line(section);
         int count=episodes.size();
         expand(text(rowHeader,count==1?"1 épisode":count+" épisodes",21,ui.ink));
-        if(seen>0)text(rowHeader,"Vu jusqu’au "+seen,13,ui.muted);
+        Button refresh=chip(rowHeader,"Actualiser",false,()->loadEpisodes(true));
+        refresh.setBackground(null);
+        refresh.setTextColor(ui.accent);
+        if(seen>0) {
+            text(section,"Vu jusqu’à l’épisode "+seen,13,ui.muted);
+            int done=0;
+            for(int number:episodes.keySet())if(number<=seen)done++;
+            progress(section,100*done/count);
+        }
         Integer[] numbers=episodes.keySet().toArray(new Integer[0]);
         int first=Arrays.binarySearch(numbers,focus)/60;
         LinearLayout ranges=column(),grid=column();
@@ -454,19 +516,17 @@ public final class VoirScreen extends StudioScreen {
                 if(index==group)range.post(()->((HorizontalScrollView)strip.getParent()).scrollTo(range.getLeft(),0));
             }
         }
-        int cols=Math.max(3,Math.min(8,(getResources().getConfiguration().screenWidthDp-32)/68));
+        int cols=Math.max(3,Math.min(8,(getResources().getConfiguration().screenWidthDp-32)/60));
         LinearLayout row=null;
         int end=Math.min(list.length,(group+1)*60);
         for(int i=group*60;i<end;i++) {
             if((i-group*60)%cols==0)row=line(grid);
             int n=list[i];
-            Button cell=button(row,String.format(Locale.ROOT,"%02d",n),false,()->play(n));
+            Button cell=button(row,(n<=seen?"✓ ":"")+String.format(Locale.ROOT,"%02d",n),n==focus,()->play(n));
             cell.setPadding(dp(2),dp(6),dp(2),dp(6));
-            if(n<=seen)cell.setTextColor(ui.muted);
-            if(n==focus) {
-                cell.setTextColor(ui.paper);
-                cell.setBackground(new android.graphics.drawable.InsetDrawable(panel(ui.ink,12),dp(2),dp(3),dp(2),dp(3)));
-            }
+            fit(cell,10,15);
+            cell.setSelected(n==focus);
+            if(n<=seen && n!=focus)cell.setTextColor(ui.muted);
             cell.setContentDescription("Épisode "+n+" · "+language.toUpperCase(Locale.ROOT)+(n<=seen?" · Vu":""));
             expand(cell);
         }
@@ -498,6 +558,7 @@ public final class VoirScreen extends StudioScreen {
         episodes.clear();
         heading.setText(R.string.watch_title);
         searchBar.setVisibility(View.VISIBLE);
+        navigation.setVisibility(View.VISIBLE);
         if(results==null)lookup(0);else drawResults();
     }
 

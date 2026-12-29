@@ -112,7 +112,7 @@ public final class PlaybackScreen extends StudioScreen {
     private Button timerButton,qualityButton;
     private static final int[] HEIGHTS={0,480,720,1080};
     private LinearLayout controls;
-    private boolean fullscreen;
+    private boolean fullscreen,expandedReaders;
     private LinearLayout top,content,options,results,transport;
     private ScrollView scroll;
     private EditText input;
@@ -170,6 +170,7 @@ public final class PlaybackScreen extends StudioScreen {
         lastAttempt=null;
         report.clear();
         nextRequest="";
+        expandedReaders=false;
         number=n;
         generation++;
         pending=0;
@@ -182,16 +183,20 @@ public final class PlaybackScreen extends StudioScreen {
         content.removeAllViews();
         content.requestFocus();
         String title=name.isEmpty()?"Lecture libre":media==null?name:title(media);
-        TextView heading=text(content,title,23,ui.ink);
+        gap(content,8);
+        TextView heading=text(content,title,21,ui.ink);
         heading.setMaxLines(2);
         heading.setEllipsize(TextUtils.TruncateAt.END);
-        LinearLayout episodes=rail(content);
+        LinearLayout episodes=line(content);
         if(number>1)chip(episodes,"‹  Préc.",false,()->change(number-1));
-        chip(episodes,(name.isEmpty()?"":"S"+season+"   ·   ")+"Épisode "+number+(total>0?" / "+total:"")+"  ▾",true,this::pickEpisode);
+        Button current=chip(episodes,(name.isEmpty()?"":"S"+season+"   ·   ")+"Épisode "+number+(total>0?" / "+total:"")+"  ▾",true,this::pickEpisode);
+        fit(current,10,14);
+        current.setPadding(dp(3),0,dp(9),0);
+        expand(current);
         if(number<(total>0?total:9999))chip(episodes,"Suiv.  ›",false,()->change(number+1));
         TextView resume=text(content,"Reprise à "+player.time()+" sur la source de ton choix",14,ui.accent);
         resume.setVisibility(player.time().isEmpty()?View.GONE:View.VISIBLE);
-        message=text(content,"",15,ui.ink);
+        message=text(content,"",14,ui.muted);
         message.setVisibility(View.GONE);
         message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         controls=rail(content);
@@ -214,7 +219,7 @@ public final class PlaybackScreen extends StudioScreen {
         content.addView(results);
         LinearLayout box=column();
         box.setPadding(dp(13),dp(10),dp(13),dp(9));
-        box.setBackground(panel(ui.wash,16));
+        box.setBackground(panel(ui.surface,16));
         gap(content,8);
         boolean simple=VoiranimePage.route(initial)!=null;
         Button advanced=button(content,"Autres sources",false,()->box.setVisibility(
@@ -417,7 +422,7 @@ public final class PlaybackScreen extends StudioScreen {
         header.addView(title);
         expand(title);
         text(title,"VOIRANIME   /   "+lang,12,ui.accent);
-        TextView amount=text(title,count==1?"1 lecteur":count+" lecteurs",23,ui.ink);
+        TextView amount=text(title,count==1?"1 lecteur":count+" lecteurs",19,ui.ink);
         amount.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         if(!menu.otherLanguage.isEmpty()) {
             String other="VF".equals(lang)?"VOSTFR":"VF";
@@ -447,6 +452,14 @@ public final class PlaybackScreen extends StudioScreen {
             chain.setChecked(chainEpisodes);
             chain.setOnCheckedChangeListener((b,on)->chainEpisodes=on);
             group.addView(chain,new LinearLayout.LayoutParams(-1,-2));
+        }
+        if(active && session.automatic()) {
+            Button toggle=button(group,expandedReaders?"Masquer les lecteurs  ▴":"Changer de lecteur  ▾",false,()->{
+                expandedReaders=!expandedReaders;
+                drawSources();
+            });
+            toggle.setLayoutParams(new LinearLayout.LayoutParams(-1,-2));
+            if(!expandedReaders)return;
         }
         for(Reader reader:menu.readers) {
             gap(group,6);
@@ -773,6 +786,8 @@ public final class PlaybackScreen extends StudioScreen {
         scroll.scrollTo(0,0);
     }
 
+    boolean hasMediaData() {return player.hasMediaData();}
+
     void startNative(Link media) {startPlayer(Uri.parse(media.url),media.kind);}
 
     private void play(Uri uri,String kind) {
@@ -970,7 +985,8 @@ public final class PlaybackScreen extends StudioScreen {
     }
 
     private void sizePlayer() {
-        int height=Math.round(getResources().getDisplayMetrics().widthPixels*9f/16f);
+        int width=page.getWidth()>0?page.getWidth():getResources().getDisplayMetrics().widthPixels;
+        int height=Math.round((width-page.getPaddingLeft()-page.getPaddingRight())*9f/16f);
         height=Math.min(height,getResources().getDisplayMetrics().heightPixels/3);
         player.view.setLayoutParams(new LinearLayout.LayoutParams(-1,fullscreen?-1:height));
     }

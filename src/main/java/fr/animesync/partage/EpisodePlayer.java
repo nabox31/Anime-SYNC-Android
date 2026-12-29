@@ -68,6 +68,11 @@ final class EpisodePlayer {
         }
     };
 
+    boolean hasMediaData() {
+        return current!=null && !rendered && (current.getCurrentTracks().isTypeSelected(C.TRACK_TYPE_VIDEO)
+            || current.getBufferedPosition()>current.getCurrentPosition() || current.getDuration()>0);
+    }
+
     void configureQuality() {
         if(current==null)return;
         int height=host.settings.getInt("videoHeight",0);

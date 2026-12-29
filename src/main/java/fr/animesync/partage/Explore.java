@@ -18,13 +18,14 @@ public class Explore extends StudioScreen {
     private final DiscoverFilter filter=new DiscoverFilter();
     private final ExecutorService worker=Executors.newFixedThreadPool(2);
     private Future<?> ongoing;
-    private LinearLayout feed,choices,nav,resume,heading;
+    private LinearLayout feed,choices,nav,resume,heading,footer;
     private ScrollView scroll;
     private String message="",cacheName;
     private JSONArray items=new JSONArray();
     private JSONObject parameters;
-    private int generation,current;
-    private boolean loading,more,started;
+    private int generation,current,slide;
+    private TextView word;
+    private boolean loading,more,started,allTrends;
     private LocalDate today;
     private CollectionData collection;
 
@@ -35,21 +36,24 @@ public class Explore extends StudioScreen {
             filter.reset(5);
             filter.term=query;
         }
-        if (state!=null) filter.restore(state);
+        if (getIntent().getIntExtra("tab",START)==AGENDA) filter.reset(4);
+        if (state!=null) {filter.restore(state); slide=state.getInt("slide"); allTrends=state.getBoolean("all");}
         LinearLayout bar=line(page);
         ImageView mark=new ImageView(this);
         mark.setImageResource(R.drawable.app_icon);
-        mark.setBackground(panel(Atelier.CREAM,10));
+        mark.setBackground(panel(ui.paper,10));
         mark.setClipToOutline(true);
         bar.addView(mark,dp(35),dp(35));
-        TextView word=text(bar,"Anime-SYNC",24,ui.ink);
+        word=text(bar,"Anime-SYNC",24,ui.ink);
         word.setPadding(dp(8),0,0,dp(2));
         word.setMaxLines(1);
-        word.setAutoSizeTextTypeUniformWithConfiguration(15,24,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        word.setAutoSizeTextTypeUniformWithConfiguration(15,22,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         expand(word);
         icon(bar,R.drawable.ic_search,"Rechercher",()->filter.dialog(this,false,this::select));
         icon(bar,R.drawable.ic_filters,"Filtres avancés",()->filter.dialog(this,true,this::select));
-        choices=rail(page);
+        if(!getIntent().hasExtra("attach"))icon(bar,R.drawable.ic_add,"Ajouter un épisode",
+            ()->startActivity(new Intent(this,ImportScreen.class)));
+        choices=line(page);
         if (getIntent().getStringExtra("attach")!=null)
             text(page,"Choisis la fiche à associer à ta saison.",14,ui.accent);
         scroll=new ScrollView(this);
@@ -63,8 +67,10 @@ public class Explore extends StudioScreen {
         stack.addView(heading);
         feed=column();
         stack.addView(feed);
+        footer=column();
+        stack.addView(footer);
         nav=line(page);
-        nav.setPadding(0,dp(6),0,0);
+        if(getIntent().hasExtra("attach"))nav.setVisibility(View.GONE);
         select();
     }
 
@@ -73,44 +79,33 @@ public class Explore extends StudioScreen {
             .putExtra("attach",getIntent().getStringExtra("attach")));
     }
 
-    private void navItem(String name,int icon,boolean selected,Runnable task) {
-        LinearLayout tab=column();
-        tab.setGravity(Gravity.CENTER);
-        tab.setMinimumHeight(dp(54));
-        tab.setSelected(selected);
-        ImageView glyph=new ImageView(this);
-        glyph.setImageResource(icon);
-        glyph.setColorFilter(selected?ui.accent:ui.muted);
-        tab.addView(glyph,dp(23),dp(23));
-        TextView title=text(tab,name,11,selected?ui.accent:ui.ink);
-        title.setGravity(Gravity.CENTER);
-        title.setLetterSpacing(0);
-        title.setMaxLines(1);
-        title.setAutoSizeTextTypeUniformWithConfiguration(9,12,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-        tab.setOnClickListener(v->task.run());
-        tab.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(ui.line),null,panel(ui.wash,14)));
-        nav.addView(tab,new LinearLayout.LayoutParams(0,-2,1));
+    @Override protected void onNewIntent(Intent request) {
+        super.onNewIntent(request);
+        setIntent(request);
+        int target=request.getIntExtra("tab",START);
+        if ((target==AGENDA)!=(filter.mode==4) || (target==START && !home()))choose(target==AGENDA?4:0);
     }
 
-    private void navigation() {
-        nav.removeAllViews();
-        navItem("Découvrir",R.drawable.ic_discover,filter.mode!=4,()->choose(0));
-        navItem("Agenda",R.drawable.ic_agenda,filter.mode==4,()->choose(4));
-        ImageButton add=new ImageButton(this);
-        add.setImageResource(R.drawable.ic_add);
-        add.setContentDescription("Ajouter un épisode");
-        add.setColorFilter(Atelier.CREAM);
-        add.setBackground(panel(Atelier.VERMILION,24));
-        add.setOnClickListener(v->startActivity(new Intent(this,ImportScreen.class)));
-        nav.addView(add,dp(48),dp(48));
-        navItem("Collection",R.drawable.ic_shelf,false,()->startActivity(new Intent(this,LibraryScreen.class)));
-        navItem("Espace",R.drawable.ic_user,false,()->startActivity(new Intent(this,Home.class)));
+    private boolean home() {
+        return !allTrends && filter.mode==0 && !filter.filtered() && !getIntent().hasExtra("attach");
+    }
+
+    private void top() {
+        if(filter.mode!=4 && !home()) choose(0);
+        else scroll.smoothScrollTo(0,0);
+    }
+
+    @Override public void onBackPressed() {
+        if(!home() && !getIntent().hasExtra("attach") && !getIntent().hasExtra("query")) choose(0);
+        else super.onBackPressed();
     }
 
     private void choose(int mode) {
+        if(mode!=3)allTrends=false;
         if (mode==3) {
             new AlertDialog.Builder(this).setTitle("Choisir un genre")
                 .setItems(DiscoverFilter.genreNames(),(d,i)->{
+                    allTrends=false;
                     filter.reset(i==0?0:3);
                     filter.genre=i;
                     select();
@@ -134,62 +129,48 @@ public class Explore extends StudioScreen {
     }
 
     private void resumeCard(PlayHistory.Item item,int count) {
-        NightSky art=new NightSky(this);
-        LinearLayout caption=column();
-        FrameLayout hero=new FrameLayout(this) {
-            @Override protected void onMeasure(int widthSpec,int heightSpec) {
-                // In a ScrollView the print's intrinsic height must not stretch the card.
-                measureChild(caption,widthSpec,heightSpec);
-                setMeasuredDimension(caption.getMeasuredWidth(),caption.getMeasuredHeight());
-                art.measure(MeasureSpec.makeMeasureSpec(getMeasuredWidth(),MeasureSpec.EXACTLY),
-                    MeasureSpec.makeMeasureSpec(getMeasuredHeight(),MeasureSpec.EXACTLY));
-            }
-        };
-        hero.setBackground(panel(Atelier.INK,18));
-        hero.setClipToOutline(true);
-        resume.addView(hero,new LinearLayout.LayoutParams(-1,-2));
-        hero.addView(art,-1,-1);
-        caption.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            new int[]{0xfa10252a,0xd716292d,0x990e1f29}));
-        caption.setPadding(dp(16),dp(4),dp(12),dp(14));
-        hero.addView(caption,-1,-2);
-        LinearLayout row=line(caption);
-        TextView tag=text(row,"REPRENDRE",12,0xffffbf99);
-        tag.setLetterSpacing(0.13f);
-        expand(tag);
-        Button more=chip(row,count>1?"Tout voir  ·  "+count:"Options",false,this::recentList);
-        more.setTextColor(Atelier.CREAM);
-        more.setBackground(panel(0x00000000,8));
-        more.setPadding(dp(8),0,dp(6),0);
+        LinearLayout row=line(resume);
+        expand(text(row,"Reprendre",20,ui.ink));
+        Button more=chip(row,count>1?"Tout voir  ·  "+count:"Gérer",false,this::recentList);
+        more.setTextColor(ui.accent);
+        more.setBackground(null);
         more.setContentDescription("Gérer les reprises");
-        LinearLayout details=line(caption);
-        LinearLayout stack=column();
-        details.addView(stack);
-        expand(stack);
-        stack.setPadding(0,0,dp(8),0);
-        TextView name=text(stack,item.title,23,Atelier.CREAM);
-        name.setMaxLines(2);
-        name.setEllipsize(TextUtils.TruncateAt.END);
-        text(stack,item.detail(),13,0xffe6ece9);
-        TextView play=text(details,"▶",21,Atelier.CREAM);
-        play.setGravity(Gravity.CENTER);
-        play.setBackground(panel(Atelier.VERMILION,26));
-        play.setPadding(dp(3),0,0,0);
-        play.setLayoutParams(new LinearLayout.LayoutParams(dp(50),dp(50)));
-        gap(caption,10);
-        LinearLayout timeline=line(caption);
-        if(item.duration>0) {
-            ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
-            bar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffffad82));
-            bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0x61faf6ec));
-            bar.setProgress(item.percent());
-            timeline.addView(bar,new LinearLayout.LayoutParams(0,dp(9),1));
+        LinearLayout card=line(resume);
+        card.setBackground(panel(ui.surface,16));
+        card.setPadding(dp(9),dp(9),dp(10),dp(9));
+        JSONObject saved=collection.seasons.get(item.seasonKey());
+        JSONObject media=saved==null?null:saved.optJSONObject("media");
+        if(media!=null)card.addView(cover(media,55,78));
+        else if(saved!=null && !saved.optString("image").isEmpty()) {
+            ImageView image=new ImageView(this);
+            image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            image.setBackground(panel(ui.wash,10));
+            image.setClipToOutline(true);
+            card.addView(image,dp(55),dp(78));
+            posters.load(saved.optString("image"),image);
         }
-        TextView time=text(timeline,PlayHistory.time(item.position)+(item.duration>0?"  /  "+PlayHistory.time(item.duration):""),12,Atelier.CREAM);
-        time.setPadding(item.duration>0?dp(12):0,0,dp(5),0);
-        hero.setContentDescription("Reprendre "+item.title+" · "+item.detail()+" à "+PlayHistory.time(item.position));
-        hero.setFocusable(true);
-        hero.setOnClickListener(v->PlaybackScreen.resume(this,item,collection));
+        LinearLayout stack=column();
+        card.addView(stack);
+        expand(stack);
+        stack.setPadding(dp(10),0,dp(10),0);
+        TextView name=text(stack,item.title,17,ui.ink);
+        name.setTypeface(Typeface.DEFAULT_BOLD);
+        fit(name,14,17);
+        fit(text(stack,item.detail(),13,ui.muted),11,13);
+        LinearLayout timeline=line(stack);
+        LinearLayout meter=column();
+        timeline.addView(meter);
+        expand(meter);
+        if(item.duration>0)progress(meter,item.percent());
+        text(timeline,"  "+PlayHistory.time(item.position),12,ui.accent);
+        ImageView play=new ImageView(this);
+        play.setImageResource(R.drawable.ic_play);
+        play.setPadding(dp(14),dp(13),dp(12),dp(13));
+        play.setBackground(panel(Atelier.VERMILION,24));
+        card.addView(play,dp(46),dp(46));
+        card.setContentDescription("Reprendre "+item.title+" · "+item.detail()+" à "+PlayHistory.time(item.position));
+        card.setFocusable(true);
+        card.setOnClickListener(v->PlaybackScreen.resume(this,item,collection));
         gap(resume,10);
     }
 
@@ -223,7 +204,7 @@ public class Explore extends StudioScreen {
 
     private void resumeRow() {
         resume.removeAllViews();
-        if (filter.mode!=0 || filter.filtered() || getIntent().hasExtra("attach")) return;
+        if (!home())return;
         List<PlayHistory.Item> recent=settings.getBoolean("privatePlayback",false)?
             Collections.emptyList():PlayHistory.read(this);
         if(!recent.isEmpty())resumeCard(recent.get(0),recent.size());
@@ -238,7 +219,7 @@ public class Explore extends StudioScreen {
         for (JSONObject row:watching.subList(0,Math.min(watching.size(),12))) {
             LinearLayout block=new LinearLayout(this);
             block.setGravity(Gravity.CENTER_VERTICAL);
-            block.setBackground(panel(ui.wash,14));
+            block.setBackground(panel(ui.surface,14));
             block.setPadding(dp(10),dp(8),dp(6),dp(8));
             JSONObject media=row.optJSONObject("media");
             if (media!=null) block.addView(cover(media,38,53));
@@ -282,40 +263,61 @@ public class Explore extends StudioScreen {
         choices.removeAllViews();
         heading.removeAllViews();
         feed.removeAllViews();
-        if(getIntent().getStringExtra("attach")==null)
-            button(choices,"▶  Regarder",true,()->startActivity(new Intent(this,VoirScreen.class)));
+        footer.removeAllViews();
+        fillDock(nav,filter.mode==4?AGENDA:START,this::top);
+        word.setText(filter.mode==4?"Agenda":"Anime-SYNC");
         if (filter.mode==4) {
-            chip(choices,"Tout",!filter.tracked,()->{filter.tracked=false;select();});
-            chip(choices,"Ma collection",filter.tracked,()->{filter.tracked=true;select();});
-            ui.chapter(heading,"Agenda",100);
-            LinearLayout dates=rail(heading);
-            chip(dates,"7 jours",filter.day<0,()->{filter.day=-1;select();});
-            DateTimeFormatter fmt=DateTimeFormatter.ofPattern("EEE d",Locale.FRANCE);
+            segment(choices,"Tout",!filter.tracked,()->{if(filter.tracked){filter.tracked=false;select();}});
+            segment(choices,"Ma liste",filter.tracked,()->{if(!filter.tracked){filter.tracked=true;select();}});
+
+            LinearLayout month=line(heading);
+            DateTimeFormatter full=DateTimeFormatter.ofPattern("d MMMM",Locale.FRANCE);
+            String selection=filter.day<0?full.format(today)+" – "+full.format(today.plusDays(6)):
+                (filter.day==0?"Aujourd’hui, ":"")+full.format(today.plusDays(filter.day));
+            TextView span=text(month,selection,19,ui.ink);
+            fit(span,13,19);
+            expand(span);
+            chip(month,"7 jours",filter.day<0,()->{if(filter.day>=0){filter.day=-1;select();}});
+            LinearLayout dates=line(heading);
+            DateTimeFormatter fmt=DateTimeFormatter.ofPattern("EEE",Locale.FRANCE);
             for (int i=0;i<7;i++) {
                 int index=i;
-                Button date=chip(dates,i==0?"Aujourd’hui":fmt.format(today.plusDays(i)),i==filter.day,()->{
-                    filter.day=index;
-                    select();
-                });
-                if (i==filter.day) date.post(()->((HorizontalScrollView)dates.getParent()).scrollTo(Math.max(0,date.getLeft()-dp(48)),0));
+                LocalDate day=today.plusDays(i);
+                boolean active=i==filter.day;
+                LinearLayout cell=column();
+                cell.setGravity(Gravity.CENTER);
+                cell.setBackground(new InsetDrawable(panel(active?Atelier.VERMILION:ui.surface,12),dp(2)));
+                cell.setSelected(active);
+                cell.setFocusable(true);
+                cell.setMinimumHeight(dp(62));
+                cell.setContentDescription((i==0?"Aujourd’hui, ":"")+full.format(day));
+                cell.setOnClickListener(v->{if(filter.day!=index){filter.day=index;select();}});
+                TextView name=text(cell,fmt.format(day).replace(".",""),12,active?Atelier.CREAM:ui.muted);
+                name.setGravity(Gravity.CENTER);
+                fit(name,9,12);
+                TextView n=text(cell,String.valueOf(day.getDayOfMonth()),16,active?Atelier.CREAM:i==0?ui.accent:ui.ink);
+                n.setTypeface(Typeface.DEFAULT_BOLD);
+                n.setGravity(Gravity.CENTER);
+                dates.addView(cell,new LinearLayout.LayoutParams(0,-2,1));
             }
         } else {
             for (int i=0;i<4;i++) {
                 int tab=i;
-                chip(choices,DiscoverFilter.MODES[i],i==filter.mode,()->choose(tab));
+                segment(choices,new String[]{"Découvrir","Top","Saison","Genres"}[i],i==filter.mode,()->choose(tab));
             }
-            if (filter.mode==5) {
+            if (!home()) {
                 TextView name=text(heading,filter.heading(),24,ui.ink);
                 name.setMaxLines(2);
                 name.setEllipsize(TextUtils.TruncateAt.END);
-            } else {
-                ui.chapter(heading,filter.heading(),104);
             }
             if (!filter.description().isEmpty()) text(heading,filter.description(),14,ui.accent);
+            if(filter.mode==5 && filter.term.length()>=2 && !getIntent().hasExtra("attach")) {
+                button(heading,"Chercher aussi dans Regarder",false,()->startActivity(
+                    new Intent(this,VoirScreen.class).putExtra("search",filter.term)));
+            }
         }
         gap(heading,6);
         resumeRow();
-        navigation();
         scroll.scrollTo(0,0);
         try {
             if (filter.mode==4) {
@@ -337,17 +339,11 @@ public class Explore extends StudioScreen {
                 parameters=filter.parameters();
                 if (filter.mode<2 && !filter.filtered()) cacheName=DiscoverFilter.MODES[filter.mode];
             }
-            String cache=cacheName==null?null:getSharedPreferences("discover",0).getString(cacheName,null);
+            String readKey=filter.mode==4?"Agenda":cacheName;
+            String cache=readKey==null?null:getSharedPreferences("discover",0).getString(readKey,null);
             if (cache!=null) items=new JSONObject(cache).getJSONArray("items");
             else if ("Tendances".equals(cacheName)) items=new JSONArray(Feeds.read(getAssets().open("starter.json")));
-            if (filter.mode==4) {
-                JSONArray future=new JSONArray();
-                for (int i=0;i<items.length();i++) {
-                    JSONObject row=items.optJSONObject(i);
-                    if (row!=null && row.optLong("airingAt")>parameters.optLong("from") && row.optLong("airingAt")<parameters.optLong("until")) future.put(row);
-                }
-                items=future;
-            }
+            if (filter.mode==4) items=Feeds.cachedAgenda(items,parameters);
         } catch (Exception ignored) { items=new JSONArray(); }
         request(1);
     }
@@ -355,7 +351,7 @@ public class Explore extends StudioScreen {
     private void request(int number) {
         loading=true;
         message="";
-        drawFeed();
+        if(number==1 && feed.getChildCount()==0)drawFeed();else drawStatus();
         int version=generation;
         boolean agenda=filter.mode==4;
         String variables=parameters.toString();
@@ -381,8 +377,8 @@ public class Explore extends StudioScreen {
                     boolean local=number==1 && filter.mode==5 && !filter.term.isEmpty() && !filter.filtered();
                     if (local) offlineSearch();
                     message=local&&items.length()>0?"Hors connexion · Résultats sur cet appareil":
-                        items.length()>0?"Actualisation indisponible.":"Cette sélection est indisponible.";
-                    drawFeed();
+                        items.length()>0?"Données en mémoire · Actualisation indisponible.":"Cette sélection est indisponible.";
+                    if(local)drawFeed();else drawStatus();
                 });
             }
         });
@@ -408,37 +404,127 @@ public class Explore extends StudioScreen {
 
     private void drawFeed() {
         feed.removeAllViews();
-        if (message.startsWith("Hors connexion")) text(feed,message,14,ui.accent);
         if (filter.mode==4) drawAgenda();
-        else drawPosters();
+        else if(home()) drawHome();
+        else drawPosters(items);
+        drawStatus();
+    }
+
+    private void drawStatus() {
+        footer.removeAllViews();
         if (loading) {
             ProgressBar indicator=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
             indicator.setIndeterminate(true);
-            feed.addView(indicator,-1,dp(8));
+            footer.addView(indicator,-1,dp(8));
         }
         if (!message.isEmpty()) {
-            if (!message.startsWith("Hors connexion")) text(feed,message,14,ui.muted);
-            button(feed,"Réessayer",false,()->request(current+1));
+            text(footer,message,14,ui.muted);
+            button(footer,"Réessayer",false,()->request(current+1));
         } else if (!loading) {
-            if (items.length()==0) text(feed,filter.mode==4?"Aucune diffusion sur cette période.":"Aucun résultat avec ces filtres.",16,ui.muted);
-            if (more) button(feed,"Afficher la suite",false,()->request(current+1));
+            if (items.length()==0) text(footer,filter.mode==4?"Aucune diffusion sur cette période.":"Aucun résultat avec ces filtres.",16,ui.muted);
+            if (more) button(footer,"Afficher la suite",false,()->request(current+1));
         }
-        gap(feed,12);
+        gap(footer,12);
     }
 
-    private void drawPosters() {
+    private void drawHome() {
+        Taste taste=new Taste(collection,items,settings.getBoolean("suggestions",true));
+        if(!taste.featured.isEmpty()) {
+            LinearLayout holder=column();
+            feed.addView(holder);
+            feature(holder,taste.featured);
+        }
+        if(!taste.suggestions.isEmpty()) {
+            section(feed,"Pour toi");
+            gap(feed,6);
+            LinearLayout strip=rail(feed);
+            for(JSONObject media:taste.suggestions) {
+                LinearLayout tile=column();
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(116),-2);
+                lp.rightMargin=dp(10);
+                strip.addView(tile,lp);
+                tile.addView(cover(media,116,157));
+                TextView name=text(tile,title(media),14,ui.ink);
+                name.setTypeface(Typeface.DEFAULT_BOLD);
+                name.setMaxLines(2);
+                name.setEllipsize(TextUtils.TruncateAt.END);
+                text(tile,taste.reason(media),12,ui.accent);
+                tile.setOnClickListener(v->open(media));
+            }
+        }
+        if(!taste.rest.isEmpty()) {
+            LinearLayout label=line(feed);
+            label.setPadding(0,dp(12),0,dp(4));
+            expand(text(label,"Tendances",21,ui.ink));
+            Button all=chip(label,"Tout voir  ›",false,()->{
+                filter.reset(0);
+                allTrends=true;
+                select();
+            });
+            all.setBackground(null);
+            all.setTextColor(ui.accent);
+            drawPosters(new JSONArray(taste.rest));
+        }
+    }
+
+    private void feature(LinearLayout holder,List<JSONObject> titles) {
+        holder.removeAllViews();
+        slide=Math.floorMod(slide,titles.size());
+        JSONObject media=titles.get(slide);
+        int width=getResources().getConfiguration().screenWidthDp;
+        int height=Math.max(254,Math.min(350,(int)(width*0.75f)));
+        Backdrop hero=backdrop(holder,height,Feeds.cover(media),media.optString("bannerImage"));
+        badge(hero,"À LA UNE").setBackground(panel(Atelier.VERMILION,9));
+        LinearLayout caption=overlay(hero);
+        TextView name=text(caption,title(media),26,Atelier.CREAM);
+        name.setMaxLines(2);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        name.setAutoSizeTextTypeUniformWithConfiguration(17,26,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        String meta=Feeds.formats(media);
+        JSONArray genres=media.optJSONArray("genres");
+        if(genres!=null)for(int i=0;i<Math.min(genres.length(),2);i++)
+            meta+=(meta.isEmpty()?"":"   ·   ")+Feeds.genre(genres.optString(i));
+        fit(text(caption,meta,13,0xffeeeeff),11,14);
+        gap(caption,7);
+        LinearLayout actions=line(caption);
+        Button play=button(actions,"▶   Regarder",true,()->PlaybackScreen.watch(this,media,collection.find(media)));
+        fit(play,11,15);
+        play.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1.35f));
+        Button detail=button(actions,"Voir la fiche",false,()->open(media));
+        fit(detail,11,14);
+        expand(detail);
+        hero.setContentDescription("Fiche de "+title(media));
+        hero.setOnClickListener(v->open(media));
+        if(titles.size()<2)return;
+        Runnable next=()->{ slide++; feature(holder,titles); };
+        Button count=new Button(this);
+        ui.button(count,false);
+        count.setText(getString(R.string.feature_position,slide+1,titles.size()));
+        count.setTextSize(13);
+        count.setTextColor(Atelier.CREAM);
+        count.setContentDescription("Suggestion suivante");
+        count.setBackground(new InsetDrawable(panel(0xd911121d,13),0,dp(8),0,dp(8)));
+        count.setPadding(dp(11),0,dp(11),0);
+        count.setOnClickListener(v->next.run());
+        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-2,dp(48),Gravity.TOP|Gravity.END);
+        lp.setMargins(0,dp(5),dp(12),0);
+        hero.addView(count,lp);
+        hero.swipe=direction->{slide+=direction;feature(holder,titles);};
+    }
+
+    private void drawPosters(JSONArray items) {
         if (items.length()==0) return;
         boolean compact=settings.getBoolean("compact",false);
         int width=getResources().getConfiguration().screenWidthDp-32;
-        int count=Math.max(2,width/(compact?98:150));
-        int height=Math.round((width-(count-1)*12)*1.38f/count);
+        int count=Math.max(2,width/(compact?82:108));
+        int height=Math.round((width-(count-1)*10)*1.38f/count);
         int index=0;
         while (index<items.length()) {
             LinearLayout row=line(feed);
             row.setGravity(Gravity.TOP);
             for (int col=0;col<count;col++,index++) {
                 LinearLayout tile=column();
-                if (col>0) row.addView(new Space(this),dp(12),1);
+                if (col>0) row.addView(new Space(this),dp(10),1);
                 row.addView(tile,new LinearLayout.LayoutParams(0,-2,1));
                 JSONObject media=items.optJSONObject(index);
                 if (media==null) continue;
@@ -448,22 +534,22 @@ public class Explore extends StudioScreen {
                     TextView score=new TextView(this);
                     score.setText(getString(R.string.catalog_rating,media.optInt("averageScore")));
                     score.setTextColor(Atelier.CREAM);
-                    score.setTextSize(12);
+                    score.setTextSize(11);
                     score.setTypeface(Typeface.DEFAULT_BOLD);
                     score.setPadding(dp(7),dp(3),dp(7),dp(3));
-                    score.setBackground(panel(0xdf15282c,8));
+                    score.setBackground(panel(0xdf0b0c14,8));
                     FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END);
                     lp.setMargins(0,dp(8),dp(8),0);
                     image.addView(score,lp);
                 }
                 String label=(filter.mode==1?(index+1)+". ":"")+title(media);
-                TextView name=text(tile,label,compact?14:16,ui.ink);
+                TextView name=text(tile,label,compact?13:14,ui.ink);
                 name.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
                 name.setMaxLines(2);
                 name.setEllipsize(TextUtils.TruncateAt.END);
                 name.setPadding(0,dp(7),0,0);
                 JSONObject saved=collection.find(media);
-                text(tile,saved==null?Feeds.formats(media):saved.optString("status"),12,saved==null?ui.muted:ui.accent);
+                fit(text(tile,saved==null?Feeds.formats(media):saved.optString("status"),12,saved==null?ui.muted:ui.accent),10,12);
                 tile.setOnClickListener(v->open(media));
             }
             gap(feed,12);
@@ -488,7 +574,10 @@ public class Explore extends StudioScreen {
             LinearLayout info=column();
             info.setPadding(dp(12),0,dp(6),0);
             row.addView(info,new LinearLayout.LayoutParams(0,-2,1));
-            text(info,title(item),16,ui.ink).setTypeface(Typeface.DEFAULT_BOLD);
+            TextView title=text(info,title(item),16,ui.ink);
+            title.setTypeface(Typeface.DEFAULT_BOLD);
+            title.setMaxLines(2);
+            title.setEllipsize(TextUtils.TruncateAt.END);
             text(info,"Épisode "+item.optInt("airEpisode"),13,ui.muted);
             text(row,timeFormat.format(stamp),16,ui.accent).setTypeface(Typeface.DEFAULT_BOLD);
             row.setOnClickListener(v->open(item));
@@ -499,6 +588,8 @@ public class Explore extends StudioScreen {
     @Override public void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         filter.save(state);
+        state.putInt("slide",slide);
+        state.putBoolean("all",allTrends);
     }
 
     @Override public void onDestroy() {

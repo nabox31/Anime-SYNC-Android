@@ -1,15 +1,15 @@
 <resources>
     <style name="AtelierTheme" parent="android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:colorAccent">#B73824</item>
-        <item name="android:windowBackground">#FAF6EC</item>
-        <item name="android:colorPrimaryDark">#FAF6EC</item>
+        <item name="android:colorAccent">#C41D42</item>
+        <item name="android:windowBackground">#F6F6FA</item>
+        <item name="android:colorPrimaryDark">#F6F6FA</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:fontFamily">sans</item>
+        <item name="android:fontFamily">sans-serif</item>
     </style>
     <style name="InkTheme" parent="android:style/Theme.Material.NoActionBar">
-        <item name="android:colorAccent">#FF9981</item>
-        <item name="android:windowBackground">#101D22</item>
-        <item name="android:colorPrimaryDark">#101D22</item>
-        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#FF627E</item>
+        <item name="android:windowBackground">#0D0E14</item>
+        <item name="android:colorPrimaryDark">#0D0E14</item>
+        <item name="android:fontFamily">sans-serif</item>
     </style>
 </resources>
