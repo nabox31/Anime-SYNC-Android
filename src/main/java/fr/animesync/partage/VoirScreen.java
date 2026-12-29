@@ -108,6 +108,7 @@ public final class VoirScreen extends StudioScreen {
 
     private void manualSearch(int delay) {
         cancel();
+        posters.reset();
         matching=direct=false;
         results=null;
         pageNumber=1;
@@ -225,12 +226,14 @@ public final class VoirScreen extends StudioScreen {
     }
 
     private void move(int delta) {
+        posters.reset();
         pageNumber+=delta;
         gridPosition=0;
         lookup(0);
     }
 
     private void show(Card card) {
+        posters.reset();
         selected=card;
         hideKeyboard();
         searchBar.setVisibility(View.GONE);
@@ -275,7 +278,7 @@ public final class VoirScreen extends StudioScreen {
         LinearLayout hero=line(body);
         hero.setBackground(panel(Atelier.INK,18));
         hero.setPadding(dp(12),dp(13),dp(14),dp(13));
-        hero.addView(cover(selected.art(),111,124));
+        hero.addView(cover(selected.art(),111,116));
         LinearLayout info=column();
         hero.addView(info);
         expand(info);
@@ -487,6 +490,7 @@ public final class VoirScreen extends StudioScreen {
         cancel();
         if(selected==null){finish();return;}
         direct=matching=false;
+        posters.reset();
         selected=null;
         series=null;
         part=null;
