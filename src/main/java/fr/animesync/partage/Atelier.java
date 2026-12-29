@@ -13,13 +13,13 @@ final class Atelier {
     static final int INK=0xff16171f;
     static final int VERMILION=0xffca2047;
     enum Palette {
-        ORIGINAL("Atelier", "Graphite et carmin", 0xff0d0e14,0xff1b1c26,0xff252633,0xff30313d,0xffff627e,
+        ORIGINAL("Atelier", "Studio · affiches et lignes nettes", 0xff0d0e14,0xff1b1c26,0xff252633,0xff30313d,0xffff627e,
             0xfff6f6fa,0xffffffff,0xffebebf3,0xffe3e3ed,VERMILION,R.style.InkTheme,R.style.AtelierTheme),
-        SAKURA("Sakura", "Prune et rose tendre", 0xff211520,0xff31212f,0xff442d3d,0xff624252,0xffffa7cc,
+        SAKURA("Sakura", "Album · grands portraits et titres à empattements", 0xff211520,0xff31212f,0xff442d3d,0xff624252,0xffffa7cc,
             0xfffff5f8,0xfffffbfd,0xfff6e1ea,0xffdfbfcd,0xff9d3463,R.style.SakuraNight,R.style.SakuraDay),
-        OCEAN("Océan", "Bleu marine et turquoise", 0xff091d26,0xff102f39,0xff17414b,0xff305865,0xff76e1d8,
+        OCEAN("Océan", "Panorama · bandeaux larges et formes arrondies", 0xff091d26,0xff102f39,0xff17414b,0xff305865,0xff76e1d8,
             0xfff1faf9,0xffffffff,0xffdcefeb,0xffb5d7d2,0xff156863,R.style.OceanNight,R.style.OceanDay),
-        AMBRE("Ambre", "Encre brune et or", 0xff201a14,0xff31271c,0xff443625,0xff62513d,0xffffcb80,
+        AMBRE("Ambre", "Index · liste compacte et caractères machine", 0xff201a14,0xff31271c,0xff443625,0xff62513d,0xffffcb80,
             0xfffcf6ed,0xfffffcf7,0xfff4e5cf,0xffd8c6a9,0xff875413,R.style.AmbreNight,R.style.AmbreDay);
         final String label,description;
         final int[] dark,light;
@@ -69,9 +69,26 @@ final class Atelier {
         }
     }
 
+    int radius(int base) {
+        switch(palette) {
+            case AMBRE: return Math.min(3,base);
+            case SAKURA: return Math.min(24,base+5);
+            case OCEAN: return Math.min(32,base*2);
+            default: return Math.min(base,8);
+        }
+    }
+
+    void lettering(TextView view,int size) {
+        type(view,size);
+        if(size<18)return;
+        String face=palette==Palette.SAKURA?"serif":palette==Palette.AMBRE?"monospace":
+            palette==Palette.OCEAN?"sans-serif-light":"sans-serif-medium";
+        view.setTypeface(Typeface.create(face,palette==Palette.SAKURA?Typeface.ITALIC:Typeface.NORMAL));
+    }
+
     void button(Button b,boolean filled) {
         Context c=b.getContext();
-        GradientDrawable shape=stock(c,filled?primary:wash,14);
+        GradientDrawable shape=stock(c,filled?primary:wash,radius(14));
         b.setMinimumHeight(dp(c,52));
         RippleDrawable touch=new RippleDrawable(ColorStateList.valueOf(0x449192aa),shape,null);
         b.setBackgroundTintList(null);

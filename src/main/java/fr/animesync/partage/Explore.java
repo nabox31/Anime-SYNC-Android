@@ -72,7 +72,7 @@ public class Explore extends StudioScreen {
                 select(submitted);
             }
         });
-        choices=line(page);
+        choices=new LinearLayout(this);
         if (getIntent().getStringExtra("attach")!=null)
             text(page,"Choisis la fiche à associer à ta saison.",14,ui.accent);
         scroll=new ScrollView(this);
@@ -80,6 +80,7 @@ public class Explore extends StudioScreen {
         page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout stack=column();
         scroll.addView(stack);
+        stack.addView(choices);
         resume=column();
         stack.addView(resume);
         heading=column();
@@ -91,7 +92,7 @@ public class Explore extends StudioScreen {
         nav=line(page);
         if(getIntent().hasExtra("attach"))nav.setVisibility(View.GONE);
         select();
-        Updates.start(this,()->{if(!isDestroyed()&&!isFinishing())resumeRow();});
+
     }
 
     @Override void open(JSONObject row) {
@@ -229,7 +230,6 @@ public class Explore extends StudioScreen {
     private void resumeRow() {
         resume.removeAllViews();
         if (!home())return;
-        if(!getIntent().hasExtra("attach"))Updates.banner(this,resume);
         List<PlayHistory.Item> recent=settings.getBoolean("privatePlayback",false)?
             Collections.emptyList():PlayHistory.read(this);
         if(!recent.isEmpty())resumeCard(recent.get(0),recent.size());
@@ -299,12 +299,14 @@ public class Explore extends StudioScreen {
         feed.removeAllViews();
         footer.removeAllViews();
         fillDock(nav,filter.mode==4?AGENDA:START,this::top);
-        word.setText(filter.mode==4?"Agenda":"Anime-SYNC");
+        word.setText(filter.mode==4?"Agenda":filter.mode==5?"Recherche":"Découvrir");
         choices.setVisibility(filter.mode==5?View.GONE:View.VISIBLE);
         if (filter.mode==4) {
             segment(choices,"Tout",!filter.tracked,()->{if(filter.tracked){filter.tracked=false;select();}});
             segment(choices,"Ma liste",filter.tracked,()->{if(!filter.tracked){filter.tracked=true;select();}});
 
+            text(heading,"Diffusion originale · "+ZoneId.systemDefault().getId().replace('_',' '),14,ui.muted);
+            button(heading,"Sorties en France · ADN",false,()->startActivity(new Intent(this,FrenchSchedule.class)));
             LinearLayout month=line(heading);
             DateTimeFormatter full=DateTimeFormatter.ofPattern("d MMMM",Locale.FRANCE);
             String selection=filter.day<0?full.format(today)+" – "+full.format(today.plusDays(6)):
@@ -569,9 +571,34 @@ public class Explore extends StudioScreen {
         slide=Math.floorMod(slide,titles.size());
         JSONObject media=titles.get(slide);
         int width=getResources().getConfiguration().screenWidthDp;
+        if(ui.palette==Atelier.Palette.ORIGINAL || ui.palette==Atelier.Palette.AMBRE){
+            LinearLayout story=line(holder);
+            story.setGravity(Gravity.CENTER_VERTICAL);
+            story.setPadding(0,dp(16),0,dp(16));
+            int coverWidth=Math.min(146,Math.max(90,width/3));
+            View portrait=cover(media,coverWidth,coverWidth*3/2);
+            story.addView(portrait);
+            portrait.setOnClickListener(v->open(media));
+            LinearLayout info=column();
+            info.setPadding(dp(18),0,0,0);
+            story.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+            String format=Feeds.formats(media);
+            if(!format.isEmpty())text(info,format,13,ui.muted);
+            TextView headline=text(info,title(media),25,ui.ink);
+            headline.setMaxLines(3);
+            headline.setEllipsize(TextUtils.TruncateAt.END);
+            headline.setOnClickListener(v->open(media));
+            gap(info,8);
+            button(info,"Regarder",true,()->PlaybackScreen.watch(this,media,collection.find(media)));
+            LinearLayout links=line(holder);
+            expand(chip(links,"Fiche de la série",false,()->open(media)));
+            if(titles.size()>1)expand(chip(links,"Suggestion suivante",false,()->{slide++;feature(holder,titles);}));
+            return;
+        }
         int height=Math.max(254,Math.min(350,(int)(width*0.75f)));
+        height=ui.palette==Atelier.Palette.OCEAN?218:ui.palette==Atelier.Palette.SAKURA?320:ui.palette==Atelier.Palette.AMBRE?224:height;
         Backdrop hero=backdrop(holder,height,Feeds.cover(media),media.optString("bannerImage"));
-        badge(hero,"À LA UNE").setBackground(panel(ui.primary,9));
+
         LinearLayout caption=overlay(hero);
         TextView name=text(caption,title(media),26,Atelier.CREAM);
         name.setMaxLines(2);
@@ -613,7 +640,23 @@ public class Explore extends StudioScreen {
         if (items.length()==0) return;
         boolean compact=settings.getBoolean("compact",false);
         int width=getResources().getConfiguration().screenWidthDp-32;
-        int count=Math.max(2,width/(compact?82:108));
+        int count=Math.max(2,width/(compact?82:ui.palette==Atelier.Palette.SAKURA?155:ui.palette==Atelier.Palette.AMBRE?88:115));
+        if(ui.palette==Atelier.Palette.AMBRE){
+            for(int i=0;i<items.length();i++){
+                JSONObject media=items.optJSONObject(i);
+                if(media==null)continue;
+                LinearLayout entry=line(feed);
+                entry.setPadding(0,dp(9),0,dp(9));
+                entry.addView(cover(media,44,58));
+                LinearLayout details=column();details.setPadding(dp(14),0,0,0);
+                entry.addView(details,new LinearLayout.LayoutParams(0,-2,1));
+                text(details,title(media),18,ui.ink);
+                text(details,Feeds.formats(media),13,ui.muted);
+                entry.setOnClickListener(v->open(media));
+                View rule=new View(this);rule.setBackgroundColor(ui.line);feed.addView(rule,-1,dp(1));
+            }
+            return;
+        }
         int height=Math.round((width-(count-1)*10)*1.38f/count);
         int index=0;
         while (index<items.length()) {

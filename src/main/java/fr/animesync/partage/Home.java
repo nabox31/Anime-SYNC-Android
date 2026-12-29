@@ -295,6 +295,18 @@ public class Home extends StudioScreen {
         LinearLayout appearance=card();
         text(appearance,"Apparence",20,ui.ink);
         button(appearance,"Thème · "+ui.palette.label,false,this::themePicker);
+        LinearLayout viewing=card();
+        text(viewing,"Lecture",20,ui.ink);
+        String[] langs={"VOSTFR","VF"};
+        int selectedLang="vf".equals(settings.getString(VoirScreen.LANGUAGE,"vostfr"))?1:0;
+        button(viewing,"Version préférée · "+langs[selectedLang],false,()->new android.app.AlertDialog.Builder(this)
+            .setTitle("Langue des épisodes").setSingleChoiceItems(langs,selectedLang,(d,i)->{
+                settings.edit().putString(VoirScreen.LANGUAGE,i==0?"vostfr":"vf").apply();
+                d.dismiss();render();
+            }).setNegativeButton("Fermer",null).show());
+        button(viewing,"Téléchargements",false,()->startActivity(new Intent(this,OfflineScreen.class)));
+        toggle(viewing,"Partager la lecture avec Discord sur PC","discordPresence");
+        text(viewing,"Le compagnon Discord sur ton ordinateur affiche le titre et l’épisode pendant la lecture native. Connexion USB requise.",14,ui.muted);
         LinearLayout account=card();
         text(account,"MyAnimeList",21,ui.ink);
         if(!notice.isEmpty())text(account,notice,14,ui.accent);
@@ -333,7 +345,7 @@ public class Home extends StudioScreen {
         }
         LinearLayout versions=card();
         text(versions,"Mises à jour",20,ui.ink);
-        button(versions,"Versions et notifications",false,()->startActivity(new Intent(this,UpdateScreen.class)));
+        text(versions,"4.0.0 · Bêta 1",15,ui.muted);
         LinearLayout prefs=card();
         text(prefs,"Affichage",21,ui.ink);
         toggle(prefs,"Grille compacte","compact");

@@ -118,6 +118,11 @@ public final class PlaybackScreen extends StudioScreen {
     private EditText input;
     private TextView message,progress;
     private VideoLinks sources;
+    private final TvScreenLink tv=new TvScreenLink();
+    private Uri playingUri;
+    private String playingKind;
+    private Button download;
+
     private final Map<String,VoiranimePage> menus=new LinkedHashMap<>();
     private final Set<String> loading=new HashSet<>();
     private final Map<String,String> failures=new HashMap<>();
@@ -156,7 +161,9 @@ public final class PlaybackScreen extends StudioScreen {
             sleep.plan(planned,budget,SystemClock.elapsedRealtime());
             chainEpisodes=planned>1;
         }
-        episode(start,initial);
+        Uri offline=intent.getData();
+        episode(start,offline==null?initial:"");
+        if(offline!=null && "content".equals(offline.getScheme()))play(offline,"Fichier");
         if(state==null && intent.getBooleanExtra("resume",false) && VoiranimePage.route(initial)!=null)
             nextRequest=initial;
     }
@@ -199,6 +206,13 @@ public final class PlaybackScreen extends StudioScreen {
         message=text(content,"",14,ui.muted);
         message.setVisibility(View.GONE);
         message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        LinearLayout devices=rail(content);
+        chip(devices,"Télévision",false,()->tv.choose(this,playingUri));
+        chip(devices,"Hors ligne",false,()->startActivity(new Intent(this,OfflineScreen.class)));
+        download=chip(devices,"Télécharger",false,()->{
+            if(playingUri!=null)OfflineScreen.enqueue(this,playingUri,playingKind,presenceTitle(),season,number);
+        });
+        download.setVisibility(View.GONE);
         controls=rail(content);
         transport=rail(content);
         if(!name.isEmpty())chip(transport,"Marquer comme vu",false,this::mark);
@@ -242,6 +256,7 @@ public final class PlaybackScreen extends StudioScreen {
         chip(search,"Catalogue Voiranime",false,()->startActivity(new Intent(this,VoirScreen.class)));
         chip(search,"Anime-Sama",false,()->site("https://anime-sama.tv/"));
         gap(content,20);
+        if(getIntent().getData()!=null)return;
         String pinned=settings.getString(savedSeason(),"");
         if(initial!=null && !initial.isEmpty())submit(initial);
         else if(Sites.seasonPage(pinned))addPage(pinned);
@@ -748,6 +763,9 @@ public final class PlaybackScreen extends StudioScreen {
     }
 
     void stopNative() {
+        tv.close();
+        playingUri=null;
+        if(download!=null)download.setVisibility(View.GONE);
         if(fullscreen)full(false);
         player.stop();
     }
@@ -797,7 +815,12 @@ public final class PlaybackScreen extends StudioScreen {
         startPlayer(uri,kind);
     }
 
+    String presenceTitle(){return name==null || name.isEmpty()?"Lecture libre":name;}
+    String presenceEpisode(){return "S"+season+" · Épisode "+number;}
+
     private void startPlayer(Uri uri,String kind) {
+        playingUri=uri;
+        playingKind=kind;
         transport.getChildAt(transport.getChildCount()-1).setVisibility(View.VISIBLE);
         try {
             player.play(uri,kind,session==null?null:session.menu.current);
@@ -807,6 +830,8 @@ public final class PlaybackScreen extends StudioScreen {
     }
 
     void firstFrame() {
+        if(playingUri!=null && "https".equals(playingUri.getScheme()) && ("MP4".equals(playingKind)||"WebM".equals(playingKind)))
+            download.setVisibility(View.VISIBLE);
         if(session!=null)session.firstFrame();
         else {
             controls.removeAllViews();

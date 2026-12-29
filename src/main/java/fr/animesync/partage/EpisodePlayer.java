@@ -21,6 +21,7 @@ final class EpisodePlayer {
     private final SharedPreferences positions;
     final PlayerView view;
     private ExoPlayer current;
+    final WatchPresence presence=new WatchPresence();
     private String key="";
     private long position;
     private boolean ready,ended,rendered;
@@ -77,6 +78,9 @@ final class EpisodePlayer {
         if(current==null)return;
         int height=host.settings.getInt("videoHeight",0);
         current.setTrackSelectionParameters(current.getTrackSelectionParameters().buildUpon()
+            .setPreferredAudioLanguage("vf".equals(host.settings.getString(VoirScreen.LANGUAGE,"vostfr"))?"fr":"ja")
+            .setPreferredTextLanguage("fr")
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT,"vf".equals(host.settings.getString(VoirScreen.LANGUAGE,"vostfr")))
             .setMaxVideoSize(Integer.MAX_VALUE,height>0?height:Integer.MAX_VALUE).build());
     }
 
@@ -127,6 +131,9 @@ final class EpisodePlayer {
                     host.playingAgain();
                     if(rendered)viewed.start(player.getCurrentPosition());
                 } else viewed.stop(player.getCurrentPosition());
+                if(playing && host.settings.getBoolean("discordPresence",false) && !host.settings.getBoolean("privatePlayback",false))
+                    presence.start(host.presenceTitle(),host.presenceEpisode());
+                else presence.stop();
                 view.setKeepScreenOn(playing);
                 view.removeCallbacks(checkpoint);
                 if(playing)view.postDelayed(checkpoint,10000);
@@ -193,6 +200,7 @@ final class EpisodePlayer {
     }
 
     void stop() {
+        presence.stop();
         if(current==null)return;
         remember();
         ExoPlayer player=current;

@@ -11,7 +11,7 @@ import java.security.SecureRandom;
 import java.util.*;
 
 final class Mal {
-    static final String REDIRECT="fr.animesync.atelier://oauth/callback", API="https://api.myanimelist.net/v2/";
+    static final String REDIRECT="fr.animesync.atelier.beta://oauth/callback", API="https://api.myanimelist.net/v2/";
     static SharedPreferences prefs(Context c){return c.getSharedPreferences("mal",Context.MODE_PRIVATE);}
     static String random(){byte[] bytes=new byte[48];new SecureRandom().nextBytes(bytes);return Base64.encodeToString(bytes,Base64.URL_SAFE|Base64.NO_WRAP|Base64.NO_PADDING);}
     static Uri login(Context c,String client){

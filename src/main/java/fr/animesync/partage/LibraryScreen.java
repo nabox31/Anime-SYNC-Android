@@ -193,6 +193,7 @@ public class LibraryScreen extends StudioScreen {
         tabs.removeAllViews();
         segment(tabs,"Téléphone",!remote,()->{if(remote)switchSource();});
         segment(tabs,"MyAnimeList",remote,()->{if(!remote)switchSource();});
+        segment(tabs,"Hors ligne",false,()->startActivity(new Intent(this,OfflineScreen.class)));
         controls.removeAllViews();
         if(!selected.isEmpty()) {
             chip(controls,"Annuler",true,this::clearSelection);
