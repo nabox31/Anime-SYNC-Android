@@ -256,7 +256,45 @@ public class Home extends StudioScreen {
         box.addView(control);
     }
 
+    private void themePicker() {
+        LinearLayout list=column();
+        ScrollView scroll=new ScrollView(this);
+        scroll.addView(list);
+        list.setPadding(dp(18),dp(8),dp(18),dp(12));
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Choisir un thème")
+            .setView(scroll).setNegativeButton("Fermer",null).create();
+        for(Atelier.Palette palette:Atelier.Palette.values()) {
+            Atelier preview=new Atelier(ui.night,palette);
+            LinearLayout row=line(list);
+            row.setPadding(dp(14),dp(10),dp(12),dp(10));
+            row.setBackground(panel(preview.paper,16));
+            LinearLayout labels=column();
+            row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+            text(labels,palette.label+(palette==ui.palette?"  ✓":""),18,preview.ink);
+            text(labels,palette.description,13,preview.muted);
+            for(int color:new int[]{preview.wash,preview.primary,preview.accent}) {
+                View dot=new View(this);
+                dot.setBackground(panel(color,12));
+                row.addView(dot,dp(16),dp(16));
+            }
+            row.setFocusable(true);
+            row.setContentDescription(palette.label+", "+palette.description+(palette==ui.palette?", thème actif":""));
+            row.setOnClickListener(v->{
+                dialog.dismiss();
+                if(ui.palette!=palette){
+                    settings.edit().putString("palette",palette.name()).apply();
+                    recreate();
+                }
+            });
+            gap(list,6);
+        }
+        dialog.show();
+    }
+
     private void preferences() {
+        LinearLayout appearance=card();
+        text(appearance,"Apparence",20,ui.ink);
+        button(appearance,"Thème · "+ui.palette.label,false,this::themePicker);
         LinearLayout account=card();
         text(account,"MyAnimeList",21,ui.ink);
         if(!notice.isEmpty())text(account,notice,14,ui.accent);
