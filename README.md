@@ -2,7 +2,7 @@
 
 Une bibliothèque Android pour découvrir des animés, regarder et suivre ses épisodes et organiser sa semaine. Toute la collection locale fonctionne sans compte.
 
-**[Télécharger l’APK 3.0.0](https://github.com/nabox31/Anime-SYNC-Android/releases/download/partage-v3.0.0/Anime-SYNC-Partage-3.0.0.apk)** · [Notes de version](https://github.com/nabox31/Anime-SYNC-Android/releases/tag/partage-v3.0.0) · [Archives](https://github.com/nabox31/Anime-SYNC-Android/releases)
+**[Télécharger l’APK 3.1.0](https://github.com/nabox31/Anime-SYNC-Android/releases/download/partage-v3.1.0/Anime-SYNC-Partage-3.1.0.apk)** · [Notes de version](https://github.com/nabox31/Anime-SYNC-Android/releases/tag/partage-v3.1.0) · [Archives](https://github.com/nabox31/Anime-SYNC-Android/releases)
 
 <p>
   <img src="docs/atelier-accueil-300.png" alt="Accueil, titre à la une et tendances" width="24%">
@@ -45,7 +45,7 @@ Le catalogue est chargé à la demande. Les termes saisis dans **Regarder** et l
 - Bascule entre **Liste** et **Grille**. La vue choisie reste en mémoire. Touche l’affiche pour gérer la saison, ou **▶** pour reprendre un épisode ou ouvrir le suivant. Si sa page Voiranime est déjà connue, le lecteur peut la recharger et lancer la recherche de sources.
 - Cherche par titre, titre alternatif ou dossier. **Filtres → Progression** propose les reprises, les saisons à finir en trois épisodes ou moins, les saisons épinglées et celles sans dossier ou sans fiche. Tu peux aussi combiner statut, dossier, favoris et tri.
 - Maintiens le doigt sur une saison, puis touche les autres. **Classer** change leur dossier en une fois. **Favoris** ajoute ou retire toute la sélection. **Tout choisir** respecte les filtres en cours.
-- Ces actions modifient uniquement la collection du téléphone. Pour consulter la liste distante, efface les filtres puis touche **MyAnimeList** à droite du compteur de saisons.
+- Ces actions modifient uniquement la collection du téléphone. Pour consulter la liste distante, touche l’onglet **MyAnimeList** en haut de **Ma liste**, même avec des filtres actifs.
 
 ## Préparer une séance
 
@@ -102,12 +102,12 @@ Les liens collés sont traités à la demande. L’analyse statique lit les bali
 
 Android 8 ou plus récent. L’application utilise Internet et l’état de la connexion réseau. Aucun accès général aux fichiers ni service d’accessibilité n’est requis.
 
-**Depuis Atelier 2.1.0 à 2.6.0**, installe la 3.0.0 par-dessus la version existante. Ces versions ont le même identifiant et la même signature.
+**Depuis Atelier 2.1.0 à 3.0.0**, installe la 3.1.0 par-dessus la version existante. Ces versions ont le même identifiant et la même signature.
 
 **Depuis la 2.0.0**, garde l’ancienne application pendant le transfert. La signature ayant changé avec la 2.1.0, les versions Atelier utilisent une installation séparée sous l’identifiant `fr.animesync.atelier`.
 
 1. Dans la 2.0.0, ouvre **Mon espace → Exporter ma collection en JSON**. Enregistre le fichier dans tes documents.
-2. Installe l’APK 3.0.0, puis ouvre **Espace → Bilan → Importer une sauvegarde JSON**.
+2. Installe l’APK 3.1.0, puis ouvre **Espace → Bilan → Importer une sauvegarde JSON**.
 3. Vérifie le nombre de saisons et valide la fusion. Contrôle les favoris, la progression et le carnet avant de retirer une ancienne version.
 
 Le fichier contient tes saisons, ton journal et ton carnet. Il ne contient aucun jeton de connexion. Lors d’une fusion, l’application garde la progression la plus avancée de chaque saison, réunit les favoris et conserve les notes locales en cas de conflit. Elle accepte les exports JSON de version 1 jusqu’à 16 Mo. Le journal conserve les 1 000 derniers épisodes distincts.
@@ -143,7 +143,23 @@ Les horaires correspondent aux diffusions AniList dans le fuseau du téléphone.
 
 ## MyAnimeList
 
-La connexion est facultative. Pour reprendre la synchronisation, configure l’adresse de retour `fr.animesync.atelier://oauth/callback` dans ton application OAuth MyAnimeList, puis renseigne son identifiant client public dans **Espace → Réglages** et reconnecte-toi. La liste distante est disponible dans **Ma liste → MyAnimeList**. Le journal propose l’envoi individuel d’un épisode. Les modifications locales ne sont pas publiées automatiquement.
+Dans **Ma liste**, les onglets **Téléphone** et **MyAnimeList** donnent accès à tes deux collections. Avec un compte déjà connecté, touche **MyAnimeList** pour afficher ta liste, puis **Actualiser** pour recharger ta progression.
+
+1. Ouvre **Ma liste → MyAnimeList → Connecter MyAnimeList · Guide**. Dans [API Config sur MyAnimeList](https://myanimelist.net/apiconfig), connecte-toi puis choisis **Create ID**. Donne un nom à ton application et choisis **Android** comme type.
+2. Dans Atelier, touche **Copier l’adresse de retour**. Colle exactement `fr.animesync.atelier://oauth/callback` dans **App Redirect URL** sur MAL. Complète le formulaire et enregistre-le.
+3. Copie le **Client ID** public dans Atelier. Touche **Se connecter avec MAL**, puis autorise l’accès sur MyAnimeList. La liste s’ouvre au retour dans Atelier. Si tu as déjà un Client ID configuré avec cette adresse, commence à cette étape.
+
+L’identifiant est celui d’une application API publique. Le mot de passe se saisit sur MyAnimeList. La collection locale fonctionne aussi sans compte. Le journal permet d’envoyer un épisode individuellement.
+
+## Mettre Atelier à jour
+
+La **3.1.0** est la première version qui recherche ses mises à jour. Pour passer de la 3.0.0, ouvre une fois l’APK en haut de cette page et accepte la mise à jour.
+
+Pour les versions suivantes, ouvre **Espace → Réglages → Versions et notifications**. Active les notifications si Android le demande. Atelier consulte les versions stables à l’ouverture et programme une recherche environ toutes les douze heures quand le réseau est disponible. Android peut différer cette recherche. **Vérifier maintenant** permet de la lancer immédiatement.
+
+Touche la notification ou l’annonce dans **Accueil**, lis les correctifs, puis choisis **Télécharger et installer**. Atelier vérifie la taille, l’empreinte SHA-256, l’identifiant, la version et la signature de l’APK. À la première installation depuis Atelier, Android peut demander d’autoriser cette source. Confirme ensuite la mise à jour dans l’installateur. Play Protect peut rester activé.
+
+Pour publier une version compatible, augmente le code de version, signe avec la même clé et publie une GitHub Release stable marquée Latest. Utilise le tag `partage-vX.Y.Z`, le fichier `Anime-SYNC-Partage-X.Y.Z.apk` et une section **Nouveautés** ou **Correctifs** dans les notes.
 
 ## Compiler et tester
 
