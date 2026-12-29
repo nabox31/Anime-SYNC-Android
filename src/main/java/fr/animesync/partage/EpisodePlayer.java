@@ -21,6 +21,7 @@ final class EpisodePlayer {
     private final SharedPreferences positions;
     final PlayerView view;
     private ExoPlayer current;
+    private final DiscordActivity activity=new DiscordActivity();
     final WatchPresence presence=new WatchPresence();
     private String key="";
     private long position;
@@ -131,6 +132,8 @@ final class EpisodePlayer {
                     host.playingAgain();
                     if(rendered)viewed.start(player.getCurrentPosition());
                 } else viewed.stop(player.getCurrentPosition());
+                if(playing && !host.settings.getBoolean("privatePlayback",false))activity.play(host,host.presenceTitle(),host.presenceEpisode());
+                else activity.stop();
                 if(playing && host.settings.getBoolean("discordPresence",false) && !host.settings.getBoolean("privatePlayback",false))
                     presence.start(host.presenceTitle(),host.presenceEpisode());
                 else presence.stop();
@@ -200,6 +203,7 @@ final class EpisodePlayer {
     }
 
     void stop() {
+        activity.stop();
         presence.stop();
         if(current==null)return;
         remember();

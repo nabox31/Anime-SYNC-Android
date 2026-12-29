@@ -305,6 +305,7 @@ public class Home extends StudioScreen {
                 d.dismiss();render();
             }).setNegativeButton("Fermer",null).show());
         button(viewing,"Téléchargements",false,()->startActivity(new Intent(this,OfflineScreen.class)));
+        DiscordActivity.controls(this,viewing,this::render);
         toggle(viewing,"Partager la lecture avec Discord sur PC","discordPresence");
         text(viewing,"Le compagnon Discord sur ton ordinateur affiche le titre et l’épisode pendant la lecture native. Connexion USB requise.",14,ui.muted);
         LinearLayout account=card();
@@ -345,7 +346,7 @@ public class Home extends StudioScreen {
         }
         LinearLayout versions=card();
         text(versions,"Mises à jour",20,ui.ink);
-        text(versions,"4.0.0 · Bêta 1",15,ui.muted);
+        text(versions,"4.0.0 · Bêta 2",15,ui.muted);
         LinearLayout prefs=card();
         text(prefs,"Affichage",21,ui.ink);
         toggle(prefs,"Grille compacte","compact");
@@ -405,6 +406,7 @@ public class Home extends StudioScreen {
     }
     private void callback(Intent intent){
         Uri u=intent.getData();if(u==null)return;tab=2;setIntent(new Intent());
+        if(DiscordActivity.callback(this,u,this::render))return;
         new Thread(()->{
             String message;
             try {
