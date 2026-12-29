@@ -2,11 +2,35 @@
 
 Une bibliothèque Android pour découvrir des animés, regarder et suivre ses épisodes et organiser sa semaine. Toute la collection locale fonctionne sans compte.
 
-**[Télécharger l’APK 2.6.0](https://github.com/nabox31/Anime-SYNC-Android/releases/download/partage-v2.6.0/Anime-SYNC-Partage-2.6.0.apk)** · [Notes de version](https://github.com/nabox31/Anime-SYNC-Android/releases/tag/partage-v2.6.0) · [Archives](https://github.com/nabox31/Anime-SYNC-Android/releases)
+**[Télécharger l’APK 3.0.0](https://github.com/nabox31/Anime-SYNC-Android/releases/download/partage-v3.0.0/Anime-SYNC-Partage-3.0.0.apk)** · [Notes de version](https://github.com/nabox31/Anime-SYNC-Android/releases/tag/partage-v3.0.0) · [Archives](https://github.com/nabox31/Anime-SYNC-Android/releases)
+
+<p>
+  <img src="docs/atelier-accueil-300.png" alt="Accueil, titre à la une et tendances" width="31%">
+  <img src="docs/atelier-fiche-300.png" alt="Fiche avec lecture directe, infos et carnet" width="31%">
+  <img src="docs/atelier-episodes-300.png" alt="Choix de la langue et de l’épisode dans la saison" width="31%">
+</p>
+
+*Atelier 3.0.0 sur émulateur Android 8. Les images du catalogue sont mises en cache. La fiche des épisodes utilise une page de test enregistrée. Les titres, les langues et les épisodes disponibles évoluent.*
+
+## Bien démarrer
+
+| Onglet | Actions |
+| --- | --- |
+| **Accueil** | Reprends une vidéo, ouvre la suite d’une série ou fais glisser la sélection à la une. Utilise la loupe pour trouver une fiche et **+** pour ajouter un épisode. |
+| **Regarder** | Parcours le catalogue vidéo. Choisis la saison, la langue et le numéro de l’épisode. |
+| **Agenda** | Consulte les prochaines diffusions sur sept jours ou choisis un jour. **Ma liste** limite le calendrier aux séries associées à une fiche. |
+| **Ma liste** | Retrouve tes saisons, combine les filtres et prépare une séance avec **Ce soir**. |
+| **Espace** | Suis ton objectif hebdomadaire, consulte le journal, ouvre les réglages ou change de thème avec le soleil ou la lune. |
+
+Le thème sombre est activé si tu n’as encore jamais choisi de thème. Les préférences enregistrées sont conservées.
+
+**Pour toi** compare les genres de tes favoris, de tes séries terminées et des titres notés au moins 4 sur 5 avec les tendances chargées. Les séries abandonnées et celles notées sous 3 sur 5 ne contribuent pas au profil. Jusqu’à six suggestions apparaissent si des titres correspondent. Ce classement est calculé localement. Pour le désactiver, ouvre **Espace → Réglages → Sélection « Pour toi »**.
+
+Chaque fiche regroupe **Infos**, **À découvrir** et **Carnet**. Tu peux passer de l’un à l’autre sans perdre ton texte. Touche **Enregistrer ma note** avant de quitter la fiche.
 
 ## Regarder dans l’application
 
-1. Touche **Regarder** en haut de l’accueil. Parcours le catalogue Voiranime ou saisis un titre. La recherche démarre après deux caractères.
+1. Touche **Regarder** dans la barre du bas. Parcours le catalogue Voiranime ou saisis un titre. La recherche démarre après deux caractères. Depuis les résultats de la loupe sur l’accueil, **Chercher aussi dans Regarder** reprend la même requête dans le catalogue vidéo.
 2. Ouvre la série et choisis la saison, la saga ou le film. Sélectionne **VOSTFR** ou **VF**. Les épisodes disponibles peuvent différer selon la langue. Pour les longues séries, les numéros sont regroupés par tranches de 60.
 3. Touche un numéro ou **Lire l’épisode**. Les lecteurs sont recherchés automatiquement. La vidéo démarre dans Atelier dès qu’un flux compatible répond. Tu peux reprendre la lecture, changer de source ou passer à la suite dans le même écran.
 4. **＋ Ma liste** ajoute la saison à ta collection locale. Si ses épisodes sont chargés, leurs pages sont mémorisées pour la langue affichée. Utilise **Actualiser** sur la fiche pour vérifier les nouveautés.
@@ -15,24 +39,16 @@ Sur une fiche AniList, **Épisodes** ouvre le choix de la saison. **Regarder l�
 
 Le catalogue est chargé à la demande. Les termes saisis dans **Regarder** et les variantes du titre nécessaires pour retrouver une fiche sont envoyés à Voiranime. Les images proviennent des domaines de couvertures reconnus. Les vidéos restent chez leurs hébergeurs. Leur disponibilité peut changer et certains lecteurs demandent une action dans la vidéo intégrée.
 
-<p>
-  <img src="docs/atelier-grille-250.png" alt="Collection en affiches avec un bouton de lecture sur chaque saison" width="31%">
-  <img src="docs/atelier-soiree-250.png" alt="Choix d’une séance de 50 minutes dans la collection" width="31%">
-  <img src="docs/atelier-reprise-240.png" alt="Reprise depuis l’accueil avec langue et temps écoulé" width="31%">
-</p>
-
-*Captures sur émulateur Android 8 avec une collection de démonstration. Grille et séance en 2.5.0, reprise en 2.4.0 avec une page enregistrée de Firefly Wedding et une mire vidéo locale.*
-
 ## Organiser sa collection
 
 - Bascule entre **Liste** et **Grille**. La vue choisie reste en mémoire. Touche l’affiche pour gérer la saison, ou **▶** pour reprendre un épisode ou ouvrir le suivant. Si sa page Voiranime est déjà connue, le lecteur peut la recharger et lancer la recherche de sources.
-- Cherche par titre, titre alternatif ou dossier. **Filtres** propose les reprises, les saisons à finir en trois épisodes ou moins, les saisons épinglées et celles sans dossier ou sans fiche. Tu peux aussi combiner statut, dossier, favoris et tri.
+- Cherche par titre, titre alternatif ou dossier. **Filtres → Progression** propose les reprises, les saisons à finir en trois épisodes ou moins, les saisons épinglées et celles sans dossier ou sans fiche. Tu peux aussi combiner statut, dossier, favoris et tri.
 - Maintiens le doigt sur une saison, puis touche les autres. **Classer** change leur dossier en une fois. **Favoris** ajoute ou retire toute la sélection. **Tout choisir** respecte les filtres en cours.
 - Ces actions modifient uniquement la collection du téléphone. Pour consulter la liste distante, efface les filtres puis touche **MyAnimeList** à droite du compteur de saisons.
 
 ## Préparer une séance
 
-Dans **Collection → Ce soir**, choisis 25, 50, 90, 120 ou 180 minutes. Les propositions tiennent compte de tes filtres, du temps restant sur un épisode commencé et des durées des fiches. Les reprises et les saisons épinglées sont prioritaires. Si le nombre total d’épisodes est inconnu, une seule vidéo est proposée. Les durées sont estimées, la disponibilité dépend du site.
+Dans **Ma liste → Ce soir**, choisis 25, 50, 90, 120 ou 180 minutes. Les propositions tiennent compte de tes filtres, du temps restant sur un épisode commencé et des durées des fiches. Les reprises et les saisons épinglées sont prioritaires. Si le nombre total d’épisodes est inconnu, une seule vidéo est proposée. Les durées sont estimées, la disponibilité dépend du site.
 
 **Lancer la séance** ouvre le lecteur et programme l’arrêt au premier seuil atteint, soit le nombre d’épisodes proposé, soit la durée choisie. Le temps de recherche et les pauses sont inclus. Sans source enregistrée, Atelier cherche la série sur Voiranime. Vérifie le titre et la saison si une sélection apparaît. L’enchaînement demande des épisodes proposés par la page et la lecture automatique dans le lecteur Android. Les lecteurs web ne signalent pas les fins d’épisode.
 
@@ -40,14 +56,15 @@ Dans **Espace → Réglages → Lecture et suivi**, tu peux activer **Valider le
 
 ## Reprendre un épisode et programmer l’arrêt
 
-- **Découvrir → Tendances** affiche la dernière lecture inachevée d’un épisode de `voiranime.rip` lu dans le lecteur Android. Touche **Reprendre** pour recharger la page et retrouver ta position. Pas besoin d’épingler la saison.
-- **Options** ou **Tout voir** permet de retirer une reprise ou d’en choisir une autre. L’accueil garde au maximum huit saisons. Dans **Espace → Réglages → Reprises**, tu peux masquer la liste et suspendre les ajouts, ou la vider sans effacer les positions.
+- **Accueil** affiche la dernière lecture inachevée d’un épisode de `voiranime.rip` lu dans le lecteur Android. Touche **Reprendre** pour recharger la page et retrouver ta position. Pas besoin d’épingler la saison.
+- **Gérer** ou **Tout voir** permet de retirer une reprise ou d’en choisir une autre. L’accueil garde au maximum huit saisons. Dans **Espace → Réglages → Reprises**, tu peux masquer la liste et suspendre les ajouts, ou la vider sans effacer les positions.
 - **Minuteur** dans le lecteur propose 15, 30, 45, 60 ou 90 minutes. Dans le lecteur Android, tu peux aussi choisir l’arrêt après un, deux ou trois épisodes, épisode en cours inclus. Pour lancer la suite automatiquement, active **Enchaîner**. Le minuteur reste lié à cet écran de lecture.
 - Quand la suite est disponible, un décompte de six secondes te laisse choisir **Lire maintenant** ou **Annuler**. Quitter l’écran interrompt le décompte.
 - **Qualité** mémorise une préférence automatique, 480p, 720p ou 1080p selon les pistes proposées. **+ 90 s** avance dans les vidéos qui permettent le déplacement.
 
 ## Piloter le lecteur
 
+- Pendant la lecture automatique, **Changer de lecteur** déplie la liste des hébergeurs.
 - **Autre source** essaie le lecteur suivant en conservant la position sur l’épisode. **Arrêter** interrompt la recherche ou la lecture. **Actualiser** recharge les choix de l’épisode.
 - Si un hébergeur exige son propre lecteur, touche **Web** sur sa ligne, puis le bouton de lecture dans la vidéo. Android System WebView doit être disponible. Après un échec, **Lire ici** permet d’essayer un lecteur intégré quand il existe.
 - Pour changer de langue, utilise **Passer en VF** ou **Passer en VOSTFR**. Touche le numéro de l’épisode pour choisir dans la liste de la saison. Active **Enchaîner après la lecture auto** pour ouvrir automatiquement l’épisode suivant quand le site le propose.
@@ -57,7 +74,7 @@ Dans **Espace → Réglages → Lecture et suivi**, tu peux activer **Valider le
 
 Le catalogue charge la page d’épisode quand tu le sélectionnes. Pour un lien partagé depuis le navigateur, touche **Lecture auto** ou sélectionne un lecteur. Par défaut, le mode auto commence par les liens vidéo directs, puis privilégie le dernier hébergeur qui a affiché une image. Il essaie les autres dans l’ordre du site. Deux modes qui partagent une même adresse restent visibles dans la liste manuelle, mais le mode auto analyse cette adresse une seule fois.
 
-Dans **Ordre**, choisis un hébergeur à essayer en premier pour toutes les séries. **Manuel uniquement** écarte cet hébergeur des prochains essais automatiques. Tu peux toujours toucher sa ligne pour le lancer. Un appui long sur une ligne ouvre les mêmes réglages. **Réinitialiser** rétablit les préférences par défaut.
+Dans **Ordre**, disponible avant de lancer la lecture automatique ou après l’avoir arrêtée, choisis un hébergeur à essayer en premier pour toutes les séries. **Manuel uniquement** écarte cet hébergeur des prochains essais automatiques. Tu peux toujours toucher sa ligne pour le lancer. Un appui long sur une ligne ouvre les mêmes réglages. **Réinitialiser** rétablit les préférences par défaut.
 
 Un lecteur dont les vidéos viennent d’échouer repasse derrière les autres pendant dix minutes, au sein du même écran de lecture. Une lecture réussie annule ce délai. Les choix explicites et le nom du dernier hébergeur utilisé restent sur le téléphone. Les échecs restent en mémoire uniquement.
 
@@ -82,29 +99,29 @@ Les liens collés sont traités à la demande. L’analyse statique lit les bali
 
 Android 8 ou plus récent. L’application utilise Internet et l’état de la connexion réseau. Aucun accès général aux fichiers ni service d’accessibilité n’est requis.
 
-**Depuis Atelier 2.1.0 à 2.5.0**, installe la 2.6.0 par-dessus la version existante. Ces versions ont le même identifiant et la même signature.
+**Depuis Atelier 2.1.0 à 2.6.0**, installe la 3.0.0 par-dessus la version existante. Ces versions ont le même identifiant et la même signature.
 
 **Depuis la 2.0.0**, garde l’ancienne application pendant le transfert. La signature ayant changé avec la 2.1.0, les versions Atelier utilisent une installation séparée sous l’identifiant `fr.animesync.atelier`.
 
 1. Dans la 2.0.0, ouvre **Mon espace → Exporter ma collection en JSON**. Enregistre le fichier dans tes documents.
-2. Installe l’APK 2.6.0, puis ouvre **Espace → Bilan → Importer une sauvegarde JSON**.
+2. Installe l’APK 3.0.0, puis ouvre **Espace → Bilan → Importer une sauvegarde JSON**.
 3. Vérifie le nombre de saisons et valide la fusion. Contrôle les favoris, la progression et le carnet avant de retirer une ancienne version.
 
 Le fichier contient tes saisons, ton journal et ton carnet. Il ne contient aucun jeton de connexion. Lors d’une fusion, l’application garde la progression la plus avancée de chaque saison, réunit les favoris et conserve les notes locales en cas de conflit. Elle accepte les exports JSON de version 1 jusqu’à 16 Mo. Le journal conserve les 1 000 derniers épisodes distincts.
 
-## Les quinze nouveautés de la 2.1
+## Raccourcis et outils de suivi
 
 | Écran | Fonction | Utilisation |
 | --- | --- | --- |
-| Découvrir | 01 · Reprendre | Valide le prochain épisode directement depuis la rangée des saisons en cours. |
-| Découvrir | 02 · Saisons | Choisis une saison et une année dans les filtres. |
-| Découvrir | 03 · Recherche avancée | Combine titre, genre, format, période, diffusion et note minimum. |
-| Découvrir | 04 · Historique | Relance une des cinq dernières recherches ou efface la liste. |
+| Accueil | 01 · Reprendre | Valide le prochain épisode directement depuis la rangée des saisons en cours. |
+| Accueil | 02 · Saisons | Choisis une saison et une année dans les filtres. |
+| Accueil | 03 · Recherche avancée | Combine titre, genre, format, période, diffusion et note minimum. |
+| Accueil | 04 · Historique | Relance une des cinq dernières recherches ou efface la liste. |
 | Agenda | 05 · Calendrier personnel | Affiche une journée ou les sept prochains jours, avec uniquement tes séries si tu le souhaites. |
-| Collection | 06 · Dossiers | Classe une saison dans un dossier de ton choix, puis filtre par dossier. |
-| Collection | 07 · Tri et recherche | Trie par activité, titre, note ou épisodes restants. Cherche aussi par titre alternatif. |
-| Collection | 08 · Correction | Modifie le compteur sans créer d’entrée dans le journal. |
-| Collection | 09 · Association | Relie une saison saisie à la main à sa fiche AniList pour récupérer sa couverture et suivre sa diffusion. |
+| Ma liste | 06 · Dossiers | Classe une saison dans un dossier de ton choix, puis filtre par dossier. |
+| Ma liste | 07 · Tri et recherche | Trie par activité, titre, note ou épisodes restants. Cherche aussi par titre alternatif. |
+| Ma liste | 08 · Correction | Modifie le compteur sans créer d’entrée dans le journal. |
+| Ma liste | 09 · Association | Relie une saison saisie à la main à sa fiche AniList pour récupérer sa couverture et suivre sa diffusion. |
 | Fiche | 10 · Planification | Consulte le temps restant et les épisodes qui tiennent dans un créneau de 25 minutes à 4 heures. |
 | Fiche | 11 · Séries liées | Ouvre les suites, épisodes antérieurs et séries dérivées. |
 | Fiche | 12 · Suggestions | Parcours les recommandations AniList et ouvre la bande-annonce YouTube lorsqu’elle existe. |
@@ -123,12 +140,12 @@ Les horaires correspondent aux diffusions AniList dans le fuseau du téléphone.
 
 ## MyAnimeList
 
-La connexion est facultative. Pour reprendre la synchronisation, configure l’adresse de retour `fr.animesync.atelier://oauth/callback` dans ton application OAuth MyAnimeList, puis renseigne son identifiant client public dans **Espace → Réglages** et reconnecte-toi. La liste distante est disponible dans **Collection → MyAnimeList**. Le journal propose l’envoi individuel d’un épisode. Les modifications locales ne sont pas publiées automatiquement.
+La connexion est facultative. Pour reprendre la synchronisation, configure l’adresse de retour `fr.animesync.atelier://oauth/callback` dans ton application OAuth MyAnimeList, puis renseigne son identifiant client public dans **Espace → Réglages** et reconnecte-toi. La liste distante est disponible dans **Ma liste → MyAnimeList**. Le journal propose l’envoi individuel d’un épisode. Les modifications locales ne sont pas publiées automatiquement.
 
 ## Compiler et tester
 
 Utilise le JDK 17 et le SDK Android 35. Depuis la racine du dépôt, lance `./gradlew testDebugUnitTest lintRelease assembleDebug` ou `gradlew.bat testDebugUnitTest lintRelease assembleDebug` sous Windows. Les clés de signature ne sont pas incluses. Une compilation locale utilise sa propre signature.
 
-Les tests du catalogue vérifient les adresses, la recherche par titre, le choix des saisons et le filtrage des épisodes par langue avec des documents HTML synthétiques. Pour contrôler la lecture sans dépendre de la disponibilité des hébergeurs, utilise une vidéo de test sur une source autorisée. Vérifie la reprise après interruption, puis l’arrêt en fin d’épisode avec **Enchaîner** activé. Pour le suivi automatique, compare une lecture complète à un déplacement direct vers la fin de la vidéo sur une saison de test.
+Les tests de la sélection personnalisée couvrent l’ordre des résultats, les doublons, les titres déjà suivis et la désactivation du tri. Les tests du catalogue vérifient les adresses, la recherche par titre, le choix des saisons et le filtrage des épisodes par langue avec des documents HTML synthétiques. Pour contrôler la lecture sans dépendre de la disponibilité des hébergeurs, utilise une vidéo de test sur une source autorisée. Vérifie la reprise après interruption, puis l’arrêt en fin d’épisode avec **Enchaîner** activé. Pour le suivi automatique, compare une lecture complète à un déplacement direct vers la fin de la vidéo sur une saison de test.
 
 Les éditions **Automatique 0.x** et **Partage 1.x / 2.0** restent disponibles dans les [anciennes versions](https://github.com/nabox31/Anime-SYNC-Android/releases).
