@@ -27,7 +27,7 @@ final class ReaderSession {
     ReaderSession(PlaybackScreen host,VoiranimePage menu,Reader selected,String lastGood) {
         this.host=host;
         this.menu=menu;
-        plan=new ReaderPlan(menu,selected,lastGood);
+        plan=new ReaderPlan(menu,selected,lastGood,host.order,SystemClock.elapsedRealtime());
         deadline=SystemClock.elapsedRealtime()+SEARCH_MS;
     }
 
@@ -107,6 +107,7 @@ final class ReaderSession {
         long left=deadline-SystemClock.elapsedRealtime();
         Link candidate=left>0?plan.take():null;
         if(candidate==null) {
+            if(failed)host.order.failed(current.link.host(),SystemClock.elapsedRealtime());
             labels.put(current.index,failed?"Échec":"Sans lien direct");
             if(plan.hasNext() && left>0)next();else finish();
             return;
@@ -121,6 +122,7 @@ final class ReaderSession {
     void firstFrame() {
         if(closed || rendered || media==null)return;
         rendered=true;
+        host.order.succeeded(current.link.host());
         ui.removeCallbacks(timeout);
         labels.put(current.index,"En lecture · "+media.kind);
         host.readerPlaying(current,media.kind);

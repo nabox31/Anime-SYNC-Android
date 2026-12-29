@@ -444,7 +444,7 @@ public class Explore extends StudioScreen {
                 tile.addView(image,new LinearLayout.LayoutParams(-1,dp(height)));
                 if (media.optInt("averageScore")>0) {
                     TextView score=new TextView(this);
-                    score.setText("★ "+media.optInt("averageScore"));
+                    score.setText(getString(R.string.catalog_rating,media.optInt("averageScore")));
                     score.setTextColor(Atelier.CREAM);
                     score.setTextSize(12);
                     score.setTypeface(Typeface.DEFAULT_BOLD);

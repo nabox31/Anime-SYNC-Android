@@ -265,7 +265,11 @@ public class Home extends StudioScreen {
                 render();
             }).show());
         LinearLayout playback=card();
-        text(playback,"Reprises",21,ui.ink);
+        text(playback,"Lecture et suivi",21,ui.ink);
+        toggle(playback,"Valider les épisodes automatiquement","autoRecord");
+        text(playback,"À la fin de la vidéo, le lecteur Android valide le prochain épisode d’une saison à voir ou en cours si tu en as regardé au moins 80 % ici en une séance. Aucun envoi vers MyAnimeList.",14,ui.muted);
+        gap(playback,6);
+        text(playback,"Reprises",19,ui.ink);
         toggle(playback,"Désactiver les reprises sur l’accueil","privatePlayback");
         text(playback,"Cette option masque la liste et suspend les ajouts. La position reste disponible dans le lecteur.",14,ui.muted);
         int count=PlayHistory.read(this).size();

@@ -14,13 +14,18 @@ final class ReaderPlan {
     final boolean automatic;
 
     ReaderPlan(VoiranimePage page,Reader selected,String lastGood) {
+        this(page,selected,lastGood,new ReaderOrder(),0L);
+    }
+
+    ReaderPlan(VoiranimePage page,Reader selected,String lastGood,ReaderOrder order,long now) {
         automatic=selected==null;
         if(!automatic) {
             queue.add(selected);
             return;
         }
         List<Reader> sorted=new ArrayList<>(page.readers);
-        sorted.sort(Comparator.comparingInt(r->r.link.playable()?0:r.link.host().equalsIgnoreCase(lastGood)?1:2));
+        sorted.removeIf(r->order.manual(r.link.host()));
+        sorted.sort(Comparator.comparingInt(r->order.rank(r,lastGood,now)));
         Set<String> seen=new HashSet<>();
         for(Reader reader:sorted) {
             if(seen.add(reader.link.url))queue.add(reader);

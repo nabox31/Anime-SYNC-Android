@@ -36,18 +36,33 @@ public final class PlaybackScreen extends StudioScreen {
         JSONObject row=data.seasons.get(item.seasonKey());
         Episode episode=item.episode();
         launch(context,row==null?null:row.optJSONObject("media"),episode.title,episode.season,episode.number,
-            row==null?0:row.optInt("total"),item.route.url,true);
+            row==null?0:row.optInt("total"),item.route.url,true,0,0);
     }
 
     static void launch(Context context,JSONObject media,String name,int season,int number,int total,String urls) {
-        launch(context,media,name,season,number,total,urls,false);
+        launch(context,media,name,season,number,total,urls,false,0,0);
+    }
+
+    static void fromLibrary(StudioScreen host,JSONObject row,PlayHistory.Item recent,Tonight.Pick plan,int budget) {
+        String key=CollectionData.key(row);
+        int season=row.optInt("season",1);
+        int number=plan==null?next(row):plan.first;
+        if(recent!=null && key.equals(recent.seasonKey()) && (plan==null || recent.route.episode.number==plan.first))
+            number=recent.route.episode.number;
+        else recent=null;
+        String saved="site/"+key;
+        String address=recent!=null?recent.route.url:VoiranimePage.pinnedEpisode(host.settings.getString(saved,""),
+            host.settings.getStringSet(saved+"/pages",Collections.emptySet()),season,number);
+        launch(host,row.optJSONObject("media"),row.optString("title"),season,number,row.optInt("total"),
+            address,!address.isEmpty(),plan==null?0:plan.count,budget);
     }
 
     private static void launch(Context context,JSONObject media,String name,int season,int number,int total,
-                               String urls,boolean resume) {
+                               String urls,boolean resume,int planned,int budget) {
         Intent intent=new Intent(context,PlaybackScreen.class)
             .putExtra("title",name).putExtra("season",season).putExtra("number",number)
-            .putExtra("total",total).putExtra("links",urls).putExtra("resume",resume);
+            .putExtra("total",total).putExtra("links",urls).putExtra("resume",resume)
+            .putExtra("planned",planned).putExtra("budget",budget);
         if(media!=null) {
             try {
                 JSONObject compact=new JSONObject();
@@ -72,6 +87,7 @@ public final class PlaybackScreen extends StudioScreen {
     private final Map<Integer,String> report=new HashMap<>();
     private boolean chainEpisodes;
     private String nextRequest="";
+    final ReaderOrder order=new ReaderOrder();
     private final SleepTimer sleep=new SleepTimer();
     private final Handler uiHandler=new Handler(Looper.getMainLooper());
     private final Runnable timerTick=this::updateTimer;
@@ -94,6 +110,7 @@ public final class PlaybackScreen extends StudioScreen {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         Intent intent=getIntent();
+        order.read(settings);
         name=intent.getStringExtra("title");
         season=intent.getIntExtra("season",1);
         total=intent.getIntExtra("total",0);
@@ -119,6 +136,11 @@ public final class PlaybackScreen extends StudioScreen {
         }
         int start=state==null?intent.getIntExtra("number",1):state.getInt("episode",1);
         String initial=state==null?intent.getStringExtra("links"):state.getString("episodePage","");
+        int planned=intent.getIntExtra("planned",0),budget=intent.getIntExtra("budget",0);
+        if(state==null && planned>0 && planned<=240 && budget>0 && budget<=240) {
+            sleep.plan(planned,budget,SystemClock.elapsedRealtime());
+            chainEpisodes=planned>1;
+        }
         episode(start,initial);
         if(state==null && intent.getBooleanExtra("resume",false) && VoiranimePage.route(initial)!=null)
             nextRequest=initial;
@@ -386,13 +408,16 @@ public final class PlaybackScreen extends StudioScreen {
         boolean active=session!=null && session.menu==menu;
         if(count>0 && (!active || !session.automatic())) {
             gap(group,3);
-            Button auto=button(group,"▶    Lecture auto",true,()->begin(menu,null));
-            auto.setLayoutParams(new LinearLayout.LayoutParams(-1,-2));
+            LinearLayout actions=line(group);
+            Button auto=button(actions,"▶    Lecture auto",true,()->begin(menu,null));
+            expand(auto);
+            Button sort=chip(actions,"Ordre",false,()->chooseOrder(menu));
+            sort.setContentDescription("Ordre des lecteurs");
             text(group,"Essaie les liens directs un à un. Web ouvre le lecteur de l’hébergeur.",13,ui.muted);
         }
         if(menu.episodes.containsKey(number+1) && (total==0 || number<total)) {
             Switch chain=new Switch(this);
-            chain.setText("Enchaîner après la lecture auto");
+            chain.setText(R.string.chain_episodes);
             chain.setTextSize(14);
             chain.setTextColor(ui.ink);
             chain.setMinHeight(dp(48));
@@ -427,11 +452,12 @@ public final class PlaybackScreen extends StudioScreen {
             host.setEllipsize(TextUtils.TruncateAt.MIDDLE);
             String note=active?session.label(reader):lastAttempt==menu?report.get(reader.index):null;
             if(reader==webReader)note="Lecteur intégré";
-            else if(note==null && best.equals(reader.link.host()))note="Dernier lecteur utilisé";
+            else if(note==null)note=hostNote(reader.link.host(),best);
             if(note!=null)text(info,note,12,chosen?ui.accent:ui.muted);
             row.setContentDescription("Lire avec "+reader.label+" sur "+reader.link.host()+(note==null?"":" · "+note));
             row.setFocusable(true);
             row.setOnClickListener(v->begin(menu,reader));
+            row.setOnLongClickListener(v->{editHost(reader.link.host());return true;});
             if(reader.embeddable && !reader.link.playable()) {
                 Button web=chip(row,"Web",reader==webReader,()->openEmbed(reader));
                 web.setContentDescription("Lecteur web de "+reader.link.host());
@@ -462,7 +488,7 @@ public final class PlaybackScreen extends StudioScreen {
         results.removeAllViews();
         options.removeAllViews();
         progress.setVisibility(pending>0?View.VISIBLE:View.GONE);
-        progress.setText("Recherche en cours… "+pending+" page"+(pending>1?"s":""));
+        progress.setText(getResources().getQuantityString(R.plurals.search_pages,pending,pending));
         List<Link> all=sources.all();
         int direct=0;
         for(Link l:all)if(l.playable())direct++;
@@ -611,7 +637,58 @@ public final class PlaybackScreen extends StudioScreen {
         }
     }
 
+    private String hostNote(String host,String best) {
+        if(order.manual(host))return "Manuel uniquement";
+        if(order.delayed(host,SystemClock.elapsedRealtime()))return "Échec récent · essayé en dernier";
+        if(order.preferred(host))return "Prioritaire en mode auto";
+        if(host.equals(best))return "Dernier lecteur utilisé";
+        return null;
+    }
+
+    private void chooseOrder(VoiranimePage menu) {
+        Set<String> unique=new LinkedHashSet<>();
+        for(Reader reader:menu.readers)unique.add(reader.link.host());
+        List<String> hosts=new ArrayList<>(unique);
+        String[] items=new String[hosts.size()];
+        for(int i=0;i<items.length;i++) {
+            String host=hosts.get(i);
+            String note=hostNote(host,settings.getString(LAST_GOOD,""));
+            items[i]=note==null?host:host+"\n"+note;
+        }
+        new AlertDialog.Builder(this).setTitle("Ordre des lecteurs")
+            .setItems(items,(d,i)->editHost(hosts.get(i)))
+            .setNegativeButton("Fermer",null)
+            .setNeutralButton("Réinitialiser",(d,i)->new AlertDialog.Builder(this)
+                .setTitle("Rétablir l’ordre automatique ?")
+                .setMessage("Effacer les priorités, les exclusions et le dernier lecteur utilisé pour toutes les séries.")
+                .setNegativeButton("Annuler",null).setPositiveButton("Réinitialiser",(confirm,w)->{
+                    order.reset();
+                    order.save(settings);
+                    settings.edit().remove(LAST_GOOD).apply();
+                    drawSources();
+                }).show()).show();
+    }
+
+    private void editHost(String host) {
+        String[] choices={"Essayer en premier","Ordre automatique","Manuel uniquement"};
+        int selected=order.manual(host)?2:order.preferred(host)?0:1;
+        new AlertDialog.Builder(this).setTitle(host)
+            .setSingleChoiceItems(choices,selected,(d,i)->{
+                if(i==0)order.prefer(host);
+                else if(i==1)order.normal(host);
+                else if(!order.exclude(host)){toast("Limite de 32 exclusions atteinte.");return;}
+                order.save(settings);
+                d.dismiss();
+                drawSources();
+                toast("Choix appliqué aux prochaines lectures automatiques.");
+            }).setNegativeButton("Annuler",null).show();
+    }
+
     private void begin(VoiranimePage menu,Reader selected) {
+        if(selected==null && !menu.readers.isEmpty() && menu.readers.stream().allMatch(r->order.manual(r.link.host()))) {
+            playbackStatus("Tous les lecteurs sont en mode manuel. Choisis une ligne ou touche Ordre.");
+            return;
+        }
         endSession();
         report.clear();
         lastAttempt=null;
@@ -749,8 +826,25 @@ public final class PlaybackScreen extends StudioScreen {
         }
     }
 
-    void playbackEnded() {
+    void playingAgain() {
+        if(!upcoming.isEmpty()) {
+            cancelNext();
+            playbackStatus("Relecture de l’épisode.");
+        }
+    }
+
+    private boolean recordNext() {
+        if(name.isEmpty() || !settings.getBoolean("autoRecord",false))return false;
+        Episode episode=new Episode(name,season,number);
+        boolean[] added={false};
+        Shelf.update(this,data->added[0]=data.recordNext(episode,media,System.currentTimeMillis()));
+        if(added[0])toast("Épisode "+number+" validé dans ta collection.");
+        return added[0];
+    }
+
+    void playbackEnded(boolean watched) {
         if(session!=null && !session.rendered()) {playbackError();return;}
+        boolean saved=watched && recordNext();
         boolean rest=sleep.onEnd(SystemClock.elapsedRealtime());
         updateTimer();
         String next=null;
@@ -772,10 +866,10 @@ public final class PlaybackScreen extends StudioScreen {
             chip(controls,"Lire maintenant",true,this::startNext);
             chip(controls,"Annuler",false,()->{
                 cancelNext();
-                playbackStatus("Enchaînement annulé. Tu peux valider l’épisode.");
+                playbackStatus(saved?"Enchaînement annulé. Épisode validé.":"Enchaînement annulé. Tu peux valider l’épisode.");
             });
             countNext();
-        } else playbackStatus("Fin de la vidéo. Tu peux valider l’épisode.");
+        } else playbackStatus(saved?"Épisode validé dans ta collection.":"Fin de la vidéo. Tu peux valider l’épisode.");
     }
 
     private void cancelNext() {
@@ -869,6 +963,7 @@ public final class PlaybackScreen extends StudioScreen {
         message.setVisibility(View.VISIBLE);
     }
 
+    @androidx.annotation.OptIn(markerClass=androidx.media3.common.util.UnstableApi.class)
     void full(boolean active) {
         fullscreen=active;
         player.view.setFullscreenButtonState(active);

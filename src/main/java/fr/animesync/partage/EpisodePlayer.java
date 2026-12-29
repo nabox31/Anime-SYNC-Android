@@ -15,6 +15,7 @@ import androidx.media3.ui.PlayerView;
 
 
 /** Positions are shared by alternative encodings of one episode. No URLs are persisted. */
+@androidx.annotation.OptIn(markerClass=androidx.media3.common.util.UnstableApi.class)
 final class EpisodePlayer {
     private final PlaybackScreen host;
     private final SharedPreferences positions;
@@ -23,6 +24,7 @@ final class EpisodePlayer {
     private String key="";
     private long position;
     private boolean ready,ended,rendered;
+    private final ViewedTime viewed=new ViewedTime();
     private VoiranimePage.Route page;
     private final Runnable checkpoint=new Runnable() {
         @Override public void run() {
@@ -46,6 +48,7 @@ final class EpisodePlayer {
 
     void select(String key) {
         stop();
+        viewed.reset();
         this.key=key;
         position=key.isEmpty()?0:positions.getLong(key,0);
     }
@@ -102,10 +105,23 @@ final class EpisodePlayer {
         ended=false;
         player.addListener(new Player.Listener(){
             @Override public void onRenderedFirstFrame() {
-                if(current==player){rendered=true;host.firstFrame();}
+                if(current==player){
+                    rendered=true;
+                    if(player.isPlaying())viewed.start(player.getCurrentPosition());
+                    host.firstFrame();
+                }
+            }
+            @Override public void onPositionDiscontinuity(Player.PositionInfo before,Player.PositionInfo after,int reason) {
+                if(current!=player)return;
+                viewed.stop(before.positionMs);
+                if(player.isPlaying() && rendered)viewed.start(after.positionMs);
             }
             @Override public void onIsPlayingChanged(boolean playing) {
                 if(current!=player)return;
+                if(playing) {
+                    host.playingAgain();
+                    if(rendered)viewed.start(player.getCurrentPosition());
+                } else viewed.stop(player.getCurrentPosition());
                 view.setKeepScreenOn(playing);
                 view.removeCallbacks(checkpoint);
                 if(playing)view.postDelayed(checkpoint,10000);
@@ -119,9 +135,12 @@ final class EpisodePlayer {
                     host.playerReady(kind);
                 } else if(state==Player.STATE_ENDED) {
                     ended=true;
+                    viewed.stop(player.getCurrentPosition());
+                    boolean complete=rendered && !player.isCurrentMediaItemLive() && viewed.complete(player.getDuration());
+                    viewed.reset();
                     if(rendered || source==null)clear();
                     host.full(false);
-                    host.playbackEnded();
+                    host.playbackEnded(complete);
                 }
             }
             @Override public void onPlayerError(PlaybackException error) {
@@ -172,6 +191,7 @@ final class EpisodePlayer {
         if(current==null)return;
         remember();
         ExoPlayer player=current;
+        viewed.stop(player.getCurrentPosition());
         current=null;
         page=null;
         view.removeCallbacks(checkpoint);

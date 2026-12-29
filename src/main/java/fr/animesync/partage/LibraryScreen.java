@@ -12,13 +12,18 @@ import java.util.*;
 public class LibraryScreen extends StudioScreen {
     private static final String[] SORT={"Récents","Titre","Ma note","Épisodes restants"};
     private final List<JSONObject> source=new ArrayList<>(),shown=new ArrayList<>();
-    private boolean remote,favorites,loading;
+    private boolean remote,favorites,loading,gallery;
     private String status="",query="",group="",error="";
-    private int sort;
+    private int sort,smart;
     private TextView summary;
+    private EditText search;
     private BaseAdapter adapter;
+    private GridView list;
     private LinearLayout controls;
+    private Button changeView,reset,changeSource;
     private JSONObject notes;
+    private final Map<String,PlayHistory.Item> recent=new HashMap<>();
+    private final Set<String> pinned=new HashSet<>(),selected=new HashSet<>();
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -29,28 +34,78 @@ public class LibraryScreen extends StudioScreen {
             status=state.getString("filter","");
             group=state.getString("group","");
             sort=state.getInt("sort");
+            smart=state.getInt("smart");
         } else {
             sort=settings.getInt("sort",0);
             if (getIntent().hasExtra("filter")) query=getIntent().getStringExtra("filter");
         }
+        gallery=settings.getBoolean("libraryPosters",true);
         page.setFocusableInTouchMode(true);
         LinearLayout bar=toolbar("Collection");
+        TextView heading=(TextView)bar.getChildAt(1);
+        heading.setMaxLines(1);
+        heading.setAutoSizeTextTypeUniformWithConfiguration(14,22,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        bar.getChildAt(0).setOnClickListener(v->onBackPressed());
+        changeView=chip(bar,"",false,()->{
+            gallery=!gallery;
+            settings.edit().putBoolean("libraryPosters",gallery).apply();
+            layoutList();
+        });
         icon(bar,R.drawable.ic_add,"Ajouter un épisode",()->startActivity(new Intent(this,ImportScreen.class)));
-        EditText search=field(page,"Rechercher dans ma liste",query,201,1);
+        search=field(page,"Rechercher un titre ou un dossier",query,201,1);
         controls=rail(page);
-        summary=text(page,"",14,ui.muted);
-        ListView list=new ListView(this);
-        list.setDivider(null);
-        list.setDividerHeight(dp(8));
+        LinearLayout counts=line(page);
+        summary=text(counts,"",13,ui.muted);
+        expand(summary);
+        changeSource=chip(counts,"MyAnimeList",false,this::switchSource);
+        changeSource.setBackground(null);
+        changeSource.setTextColor(ui.accent);
+        changeSource.setPadding(dp(6),0,dp(2),0);
+        reset=chip(counts,"Effacer",false,this::resetFilters);
+        reset.setContentDescription("Réinitialiser la recherche et les filtres");
+        gap(page,5);
+        list=new GridView(this);
+        list.setVerticalSpacing(dp(10));
+        list.setHorizontalSpacing(dp(10));
+        list.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+        list.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
+        list.setVerticalScrollBarEnabled(false);
         page.addView(list,new LinearLayout.LayoutParams(-1,0,1));
         adapter=new BaseAdapter() {
-            public int getCount() { return shown.size(); }
-            public Object getItem(int i) { return shown.get(i); }
-            public long getItemId(int i) { return i; }
-            public View getView(int i,View recycled,ViewGroup parent) { return tile(shown.get(i)); }
+            public int getCount() {return shown.size();}
+            public Object getItem(int i) {return shown.get(i);}
+            public long getItemId(int i) {return i;}
+            public int getViewTypeCount(){return 2;}
+            public int getItemViewType(int i){return gallery?1:0;}
+            public View getView(int i,View recycled,ViewGroup parent) {
+                JSONObject row=shown.get(i);
+                if(!gallery)return tile(row);
+                SeasonPoster poster=recycled instanceof SeasonPoster?(SeasonPoster)recycled:new SeasonPoster(LibraryScreen.this);
+                String key=CollectionData.key(row);
+                PlayHistory.Item item=recent.get(key);
+                String meta=row.optString("status");
+                if(item!=null)meta="Reprendre  ·  "+PlayHistory.time(item.position);
+                else if(pinned.contains(key))meta="Épinglée  ·  "+meta;
+                int left=CollectionData.remaining(row);
+                String tag=row.optBoolean("favorite")?"★ Favori":left==1&&Tonight.eligible(row)?"Dernier ép.":"";
+                String subtitle=progress(row);
+                if(item!=null)subtitle="S"+item.route.episode.season+"  ·  Ép. "+item.route.episode.number+"  ·  "+
+                    item.route.language.toUpperCase(Locale.ROOT);
+                poster.bind(LibraryScreen.this,row,display(row),subtitle,meta,tag,!selected.isEmpty(),selected.contains(key),
+                    playLabel(row,item),remote?null:()->PlaybackScreen.fromLibrary(LibraryScreen.this,row,item,null,0));
+                return poster;
+            }
         };
         list.setAdapter(adapter);
-        list.setOnItemClickListener((v,row,i,id)->detail(shown.get(i)));
+        list.setOnItemClickListener((v,cell,i,id)->{
+            if(selected.isEmpty())detail(shown.get(i));else select(shown.get(i));
+        });
+        list.setOnItemLongClickListener((v,cell,i,id)->{
+            if(remote)return false;
+            select(shown.get(i));
+            return true;
+        });
+        layoutList();
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s,int a,int c,int f) {}
             public void onTextChanged(CharSequence s,int a,int b,int c) {query=s.toString();apply();}
@@ -66,11 +121,41 @@ public class LibraryScreen extends StudioScreen {
         b.putString("filter",status);
         b.putString("group",group);
         b.putInt("sort",sort);
+        b.putInt("smart",smart);
         b.putString("q",query);
+    }
+
+    private String playLabel(JSONObject row,PlayHistory.Item item) {
+        return (item==null?PlaybackScreen.action(row):"Reprendre l’épisode "+item.route.episode.number)+" · "+display(row);
+    }
+
+    private void layoutList() {
+        int first=Math.max(0,list.getFirstVisiblePosition());
+        int cols=Math.max(2,Math.min(5,(getResources().getConfiguration().screenWidthDp-22)/158));
+        list.setNumColumns(gallery?cols:1);
+        changeView.setText(gallery?"Liste":"Grille");
+        changeView.setContentDescription(gallery?"Afficher en liste":"Afficher en grille");
+        adapter.notifyDataSetChanged();
+        list.setSelection(first);
+    }
+
+    private boolean filtered() {
+        return smart!=0 || !query.isEmpty() || favorites || !status.isEmpty() || !group.isEmpty();
+    }
+
+    private void resetFilters() {
+        favorites=false;
+        smart=0;
+        status=group="";
+        search.setText("");
+        filters();
+        apply();
+        list.setSelection(0);
     }
 
     private void switchSource() {
         remote=!remote;
+        smart=0;
         favorites=false;
         status=group=error="";
         sort=remote?1:settings.getInt("sort",0);
@@ -81,7 +166,28 @@ public class LibraryScreen extends StudioScreen {
 
     private void filters() {
         controls.removeAllViews();
-        chip(controls,remote?"Téléphone":"MyAnimeList",false,this::switchSource);
+        if(!selected.isEmpty()) {
+            chip(controls,"Annuler",true,this::clearSelection);
+            chip(controls,"Classer",false,this::batchGroup);
+            chip(controls,"Favoris",false,this::batchFavorite);
+            chip(controls,"Tout choisir",false,()->{
+                for(JSONObject row:shown)selected.add(CollectionData.key(row));
+                apply();
+            });
+            return;
+        }
+        if(!remote) {
+            Button evening=chip(controls,"Ce soir",true,this::tonight);
+            android.graphics.drawable.Drawable moon=getDrawable(R.drawable.ic_moon).mutate();
+            moon.setTint(ui.paper);
+            moon.setBounds(0,0,dp(17),dp(17));
+            evening.setCompoundDrawables(moon,null,null,null);
+            evening.setCompoundDrawablePadding(dp(6));
+            chip(controls,smart==0?"Filtres":Tonight.FILTERS[smart],smart!=0,()->new AlertDialog.Builder(this)
+                .setTitle("Filtres de la collection")
+                .setSingleChoiceItems(Tonight.FILTERS,smart,(d,i)->{smart=i;d.dismiss();filters();apply();list.setSelection(0);})
+                .setNegativeButton("Fermer",null).show());
+        }
         chip(controls,status.isEmpty()?"Statut":status,!status.isEmpty(),()->{
             List<String> options=new ArrayList<>();
             options.add("Tous les statuts");
@@ -137,6 +243,8 @@ public class LibraryScreen extends StudioScreen {
 
     private void reload() {
         source.clear();
+        pinned.clear();
+        recent.clear();
         if (remote) {
             try {
                 JSONArray rows=new JSONArray(Mal.prefs(this).getString("catalogue","[]"));
@@ -146,6 +254,14 @@ public class LibraryScreen extends StudioScreen {
             CollectionData data=Shelf.read(this);
             source.addAll(data.seasons.values());
             notes=data.notes;
+            if(!settings.getBoolean("privatePlayback",false)) {
+                for(PlayHistory.Item item:PlayHistory.read(this))recent.put(item.seasonKey(),item);
+            }
+            for(String key:data.seasons.keySet()) {
+                if(settings.contains("site/"+key))pinned.add(key);
+            }
+            selected.retainAll(data.seasons.keySet());
+            search.setEnabled(selected.isEmpty());
         }
         source.sort((a,b)->{
             int cmp=sort==0?Long.compare(b.optLong("updated"),a.optLong("updated")):
@@ -163,15 +279,97 @@ public class LibraryScreen extends StudioScreen {
             if (!status.isEmpty()&&!status.equals(row.optString("status"))) continue;
             if (!group.isEmpty()&&!group.equalsIgnoreCase(row.optString("group"))) continue;
             if (favorites&&!row.optBoolean("favorite")) continue;
-            if (CollectionData.matches(row,term)) shown.add(row);
+            String key=CollectionData.key(row);
+            if(!Tonight.match(smart,row,recent.containsKey(key),pinned.contains(key)))continue;
+            if (term.isEmpty() || CollectionData.matches(row,term) ||
+                    CollectionData.normalize(row.optString("group")).contains(term)) shown.add(row);
         }
         String msg=(remote?"MyAnimeList":"Sur ce téléphone")+"   ·   "+shown.size()+" résultat"+(shown.size()==1?"":"s");
         if (remote&&loading) msg="Actualisation de ta liste…";
         else if (remote&&!error.isEmpty()) msg=error;
         else if (remote&&!Mal.prefs(this).contains("access")) msg="Connecte MyAnimeList dans Espace → Réglages.";
         else if (source.isEmpty()) msg=remote?"Ta liste est vide.":"Utilise + pour ajouter un épisode ou choisis un animé dans Découvrir.";
+        else if(shown.isEmpty())msg=smart==1 && settings.getBoolean("privatePlayback",false) ?
+            "Reprises masquées dans les réglages.":"Aucun résultat";
+        else if(!remote) {
+            long watched=0;
+            for(JSONObject row:shown)watched+=row.optInt("number");
+            msg=shown.size()+" saison"+(shown.size()==1?"":"s")+"   ·   "+watched+" ép. "+(watched==1?"vu":"vus");
+            if(!selected.isEmpty())msg=selected.size()+" saison"+(selected.size()==1?" choisie":"s choisies");
+        }
+        changeSource.setText(remote?"Téléphone":"MyAnimeList");
+        changeSource.setVisibility(selected.isEmpty() && !filtered()?View.VISIBLE:View.GONE);
+        reset.setVisibility(filtered() && selected.isEmpty()?View.VISIBLE:View.GONE);
         summary.setText(msg);
         adapter.notifyDataSetChanged();
+    }
+
+    private void tonight() {
+        if(shown.isEmpty()) {
+            toast(source.isEmpty()?"Choisis d’abord une série dans Découvrir.":"Élargis tes filtres pour trouver une série.");
+            return;
+        }
+        new TonightDialog(this,shown,recent,pinned).show();
+    }
+
+    private void select(JSONObject row) {
+        String key=CollectionData.key(row);
+        if(!selected.add(key))selected.remove(key);
+        search.setEnabled(selected.isEmpty());
+        filters();
+        apply();
+        ((HorizontalScrollView)controls.getParent()).scrollTo(0,0);
+    }
+
+    private void clearSelection() {
+        selected.clear();
+        search.setEnabled(true);
+        filters();
+        apply();
+    }
+
+    @Override public void onBackPressed() {
+        if(!selected.isEmpty())clearSelection();
+        else super.onBackPressed();
+    }
+
+    private void batchGroup() {
+        LinearLayout form=column();
+        form.setPadding(dp(20),dp(8),dp(20),0);
+        text(form,"Un nom vide retire la sélection de ses dossiers.",14,ui.muted);
+        EditText name=field(form,"Nom du dossier","",622,1);
+        Set<String> names=new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for(JSONObject row:source)if(!row.optString("group").isEmpty())names.add(row.optString("group"));
+        if(!names.isEmpty()) {
+            LinearLayout options=rail(form);
+            for(String group:names)chip(options,group,false,()->name.setText(group));
+        }
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Classer la sélection · "+selected.size())
+            .setView(form).setNegativeButton("Annuler",null).setPositiveButton("Enregistrer",null).show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            String input=name.getText().toString().trim();
+            if(input.length()>60){name.setError("60 caractères maximum.");return;}
+            batch("group",input);
+            dialog.dismiss();
+        });
+    }
+
+    private void batchFavorite() {
+        new AlertDialog.Builder(this).setTitle("Favoris · "+selected.size())
+            .setItems(new String[]{"Ajouter la sélection aux favoris","Retirer la sélection des favoris"},
+                (d,i)->batch("favorite",i==0)).setNegativeButton("Annuler",null).show();
+    }
+
+    private void batch(String field,Object value) {
+        Shelf.update(this,data->{
+            for(String key:selected) {
+                JSONObject row=data.seasons.get(key);
+                if(row!=null)row.put(field,value);
+            }
+        });
+        selected.clear();
+        reload();
+        toast("Sélection mise à jour.");
     }
 
     private void refresh() {
@@ -189,8 +387,10 @@ public class LibraryScreen extends StudioScreen {
     }
 
     private String progress(JSONObject r) {
-        String total=r.optInt("total")>0?" / "+r.optInt("total"):"";
-        return (remote?"":"S"+r.optInt("season")+"   ·   ")+"Ép. "+r.optInt("number")+total;
+        int total=r.optInt("total"),seen=r.optInt("number");
+        String prefix=remote?"":"S"+r.optInt("season")+"   ·   ";
+        if(seen==0)return prefix+(total>0?total+" épisode"+(total==1?"":"s"):"À commencer");
+        return prefix+"Ép. "+seen+(total>0?" / "+total:"");
     }
 
     private View tile(JSONObject row) {
@@ -230,6 +430,23 @@ public class LibraryScreen extends StudioScreen {
             bar.setProgress(row.optInt("number"));
             info.addView(bar,-1,dp(9));
         }
+        if(!remote) {
+            String key=CollectionData.key(row);
+            PlayHistory.Item item=recent.get(key);
+            if(!selected.isEmpty()) {
+                text(tile,selected.contains(key)?"✓":"○",20,ui.accent);
+                if(selected.contains(key))tile.setBackground(panel(ui.wash,14));
+            } else {
+                if(item!=null)text(info,"Reprendre à "+PlayHistory.time(item.position),12,ui.accent);
+                TextView play=text(tile,"▶",16,ui.paper);
+                play.setGravity(Gravity.CENTER);
+                play.setBackground(panel(ui.ink,24));
+                play.setLayoutParams(new LinearLayout.LayoutParams(dp(44),dp(44)));
+                play.setContentDescription(playLabel(row,item));
+                play.setOnClickListener(v->PlaybackScreen.fromLibrary(this,row,item,null,0));
+                play.setFocusable(false);
+            }
+        }
         return tile;
     }
 
@@ -245,7 +462,7 @@ public class LibraryScreen extends StudioScreen {
             String[] options={PlaybackScreen.action(row),row.has("media")?"Ouvrir la fiche":"Associer une fiche AniList",
                 "Valider l’épisode suivant","Corriger ma progression","Changer de statut",
                 row.optBoolean("favorite")?"Retirer des favoris":"Ajouter aux favoris",
-                "Classer dans un dossier","Retirer de la collection"};
+                "Classer dans un dossier","Retirer de la collection","Sélection multiple"};
             dialog.setItems(options,(d,i)->{
                 switch (i) {
                     case 0: PlaybackScreen.watch(this,row.optJSONObject("media"),row);break;
@@ -259,6 +476,7 @@ public class LibraryScreen extends StudioScreen {
                         .setItems(Shelf.STATES,(s,j)->{Shelf.edit(this,row,"status",Shelf.STATES[j]);reload();}).show(); break;
                     case 5: Shelf.edit(this,row,"favorite",!row.optBoolean("favorite"));reload();break;
                     case 6: edit(row,false);break;
+                    case 8: select(row);break;
                     case 7: new AlertDialog.Builder(this).setTitle("Retirer la saison ?")
                         .setMessage("La progression de cette saison sera retirée du téléphone. Le journal et le carnet seront conservés.")
                         .setNegativeButton("Annuler",null).setPositiveButton("Retirer",(a,w)->{

@@ -69,7 +69,7 @@ public final class SiteScreen extends StudioScreen {
                 choices.removeAllViews();
                 if(!allowed(url)) {
                     v.stopLoading();
-                    status.setText("Navigation externe bloquée. Utilise Site pour ouvrir le navigateur.");
+                    status.setText(R.string.browser_blocked);
                 }
             }
             @Override public void onPageFinished(WebView v,String url) {
@@ -109,7 +109,7 @@ public final class SiteScreen extends StudioScreen {
 
     private void failed() {
         error=true;
-        status.setText("Page indisponible. Réessaie ou choisis une autre source.");
+        status.setText(R.string.page_offline);
         choices.removeAllViews();
         chip(choices,"Réessayer",false,()->web.loadUrl(address));
     }
@@ -135,7 +135,7 @@ public final class SiteScreen extends StudioScreen {
                 choices.removeAllViews();
                 int selected=data.optInt("current",-1);
                 if(index>=0 && "init".equals(action) && selected!=index)
-                    status.setText("Le menu a changé. Choisis un lecteur sur la page.");
+                    status.setText(R.string.menu_changed);
                 for(int i=0;i<Math.min(VideoLinks.LIMIT,names.length());i++) {
                     if(names.isNull(i))continue;
                     int which=i;
@@ -155,7 +155,7 @@ public final class SiteScreen extends StudioScreen {
                     offer(data.getJSONArray("links"));
                 }
             } catch(JSONException e) {
-                status.setText("Utilise le lecteur sur le site pour cet épisode.");
+                status.setText(R.string.web_player);
             }
         });
     }

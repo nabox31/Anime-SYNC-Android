@@ -138,4 +138,44 @@ public class ReaderMediaTest {
     @Test(expected=IllegalArgumentException.class) public void rejectsUnsafeEmbeds() {
         EmbeddedReader.document("javascript:alert(1)");
     }
+
+    @Test public void prioritisesAnExplicitReaderUnlessItJustFailed() {
+        VoiranimePage m=menu(BASE,"https://beta.example.org/other","https://cdn.example.org/a.mp4");
+        ReaderOrder order=new ReaderOrder();
+        order.prefer("beta.example.org");
+        assertEquals(1,new ReaderPlan(m,null,"",order,5).next().index);
+        order.failed("beta.example.org",10);
+        ReaderPlan retry=new ReaderPlan(m,null,"beta.example.org",order,11);
+        assertEquals(2,retry.next().index);
+        assertEquals(0,retry.next().index);
+        assertEquals(1,retry.next().index);
+        assertEquals(1,new ReaderPlan(m,null,"",order,600010).next().index);
+        order.succeeded("beta.example.org");
+        assertFalse(order.delayed("beta.example.org",12));
+    }
+    @Test public void excludedHostsStayAvailableOnExplicitSelection() {
+        VoiranimePage m=menu(BASE,BASE+"2","https://beta.example.org/other");
+        ReaderOrder order=new ReaderOrder();
+        order.exclude("player.example.org");
+        ReaderPlan auto=new ReaderPlan(m,null,"player.example.org",order,0);
+        assertEquals(1,auto.size());
+        assertEquals(2,auto.next().index);
+        assertEquals(0,new ReaderPlan(m,m.readers.get(0),"",order,0).next().index);
+        order.exclude("beta.example.org");
+        assertFalse(new ReaderPlan(m,null,"",order,0).hasNext());
+        order.reset();
+        assertEquals(3,new ReaderPlan(m,null,"",order,0).size());
+    }
+    @Test public void changingHostChoiceClearsContradictoryPreferences() {
+        ReaderOrder order=new ReaderOrder();
+        order.exclude("player.example.org");
+        order.prefer("player.example.org");
+        assertFalse(order.manual("player.example.org"));
+        order.failed("player.example.org",2);
+        order.normal("player.example.org");
+        assertFalse(order.preferred("player.example.org"));
+        assertFalse(order.delayed("player.example.org",5));
+        for(int i=0;i<32;i++)assertTrue(order.exclude(i+".example.org"));
+        assertFalse(order.exclude("extra.example.org"));
+    }
 }
