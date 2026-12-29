@@ -48,7 +48,7 @@ public class ImportScreen extends StudioScreen {
         VoiranimePage.Route auto=links.size()==1?VoiranimePage.route(links.get(0)):null;
         toolbar(shared?"Partage":"Ajouter un épisode");
         ScrollView scroll=new ScrollView(this);page.addView(scroll);
-        LinearLayout form=new LinearLayout(this);form.setOrientation(1);form.setFocusableInTouchMode(true);scroll.addView(form);
+        LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.setFocusableInTouchMode(true);scroll.addView(form);
 
         ui.chapter(form,shared?"Épisode partagé":"Nouvelle lecture",100);
         gap(form,6);
@@ -70,7 +70,7 @@ public class ImportScreen extends StudioScreen {
             new android.app.AlertDialog.Builder(this).setTitle("Choisir une saison").setItems(options,(d,i)->{
                 org.json.JSONObject row=rows.get(i);
                 title.setText(row.optString("title"));
-                season.setText(""+row.optInt("season"));
+                season.setText(String.format(java.util.Locale.ROOT,"%d",row.optInt("season")));
                 if (ep==null) number.setText(CollectionData.canAdvance(row)?""+(row.optInt("number")+1):"");
             }).show();
         });
@@ -86,7 +86,7 @@ public class ImportScreen extends StudioScreen {
         if (ep==null && show!=null) {
             org.json.JSONObject row=Shelf.read(this).seasons.get(CollectionData.key(show.title,show.season));
             if (row!=null && CollectionData.canAdvance(row)) {
-                number.setText(""+(row.optInt("number")+1));
+                number.setText(String.format(java.util.Locale.ROOT,"%d",row.optInt("number")+1));
                 text(form,"Proposition d’après ta collection. Vérifie le numéro.",14,ui.accent);
             }
         }

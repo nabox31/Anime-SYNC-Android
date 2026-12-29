@@ -182,6 +182,15 @@ final class CollectionData {
         row.put("number",number).put("status",state).put("updated",time);
     }
 
+    boolean recordNext(Episode episode,JSONObject media,long time) throws JSONException {
+        JSONObject row=seasons.get(key(episode.title,episode.season));
+        if(row==null || !Tonight.eligible(row) || episode.number!=row.optInt("number")+1)return false;
+        JSONObject linked=row.optJSONObject("media");
+        if(media!=null && linked!=null && linked.optInt("id")!=media.optInt("id"))return false;
+        record(episode,false,time);
+        return true;
+    }
+
     void record(Episode episode, boolean synced, long time) throws JSONException {
         // A delayed network acknowledgement must not undo a progress correction.
         if (synced) {

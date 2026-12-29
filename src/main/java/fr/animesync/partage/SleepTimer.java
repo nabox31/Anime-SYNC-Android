@@ -12,6 +12,11 @@ final class SleepTimer {
         episodes=0;
         deadline=now+count*60000L;
     }
+    void plan(int count,int minutes,long now) {
+        if(count<1 || count>240 || minutes<1 || minutes>240)throw new IllegalArgumentException();
+        episodes=count;
+        deadline=now+minutes*60000L;
+    }
     void after(int count){
         if(count<1 || count>3)throw new IllegalArgumentException();
         deadline=0;

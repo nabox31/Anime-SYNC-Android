@@ -45,7 +45,7 @@ final class SourceReader {
             return response;
         }).build();
 
-    static final String AGENT="Anime-SYNC-Atelier/2.3 (Android)";
+    static final String AGENT="Anime-SYNC-Atelier/2.5 (Android)";
 
     private static Call page(OkHttpClient client,String url,int seconds) throws IOException {
         String safe=VideoLinks.safe(url);
