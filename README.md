@@ -5,12 +5,13 @@ Une bibliothèque Android pour découvrir des animés, regarder et suivre ses é
 **[Télécharger l’APK 3.0.0](https://github.com/nabox31/Anime-SYNC-Android/releases/download/partage-v3.0.0/Anime-SYNC-Partage-3.0.0.apk)** · [Notes de version](https://github.com/nabox31/Anime-SYNC-Android/releases/tag/partage-v3.0.0) · [Archives](https://github.com/nabox31/Anime-SYNC-Android/releases)
 
 <p>
-  <img src="docs/atelier-accueil-300.png" alt="Accueil, titre à la une et tendances" width="31%">
-  <img src="docs/atelier-fiche-300.png" alt="Fiche avec lecture directe, infos et carnet" width="31%">
-  <img src="docs/atelier-episodes-300.png" alt="Choix de la langue et de l’épisode dans la saison" width="31%">
+  <img src="docs/atelier-accueil-300.png" alt="Accueil, titre à la une et tendances" width="24%">
+  <img src="docs/atelier-fiche-300.png" alt="Fiche avec lecture directe, infos et carnet" width="24%">
+  <img src="docs/atelier-episodes-300.png" alt="Choix de la langue et de l’épisode dans la saison" width="24%">
+  <img src="docs/atelier-liste-300.png" alt="Ma liste en thème clair avec les favoris et les progressions" width="24%">
 </p>
 
-*Atelier 3.0.0 sur émulateur Android 8. Les images du catalogue sont mises en cache. La fiche des épisodes utilise une page de test enregistrée. Les titres, les langues et les épisodes disponibles évoluent.*
+*Atelier 3.0.0 sur émulateur Android 8. Le dernier écran montre une collection de démonstration en thème clair. Les images du catalogue sont mises en cache. La fiche des épisodes utilise une page de test enregistrée. Les titres, les langues et les épisodes disponibles évoluent.*
 
 ## Bien démarrer
 
@@ -77,6 +78,8 @@ Le catalogue charge la page d’épisode quand tu le sélectionnes. Pour un lien
 Dans **Ordre**, disponible avant de lancer la lecture automatique ou après l’avoir arrêtée, choisis un hébergeur à essayer en premier pour toutes les séries. **Manuel uniquement** écarte cet hébergeur des prochains essais automatiques. Tu peux toujours toucher sa ligne pour le lancer. Un appui long sur une ligne ouvre les mêmes réglages. **Réinitialiser** rétablit les préférences par défaut.
 
 Un lecteur dont les vidéos viennent d’échouer repasse derrière les autres pendant dix minutes, au sein du même écran de lecture. Une lecture réussie annule ce délai. Les choix explicites et le nom du dernier hébergeur utilisé restent sur le téléphone. Les échecs restent en mémoire uniquement.
+
+Si le lecteur a déjà reconnu une piste, une durée ou chargé des données au bout de 15 secondes, il peut attendre jusqu’à 12 secondes de plus pour la première image. Le budget de recherche reste de 45 secondes et une erreur de lecture déclenche directement l’essai suivant.
 
 La recherche est limitée à six adresses distinctes, deux variantes par lecteur et une requête de découverte à la fois. Les adresses de flux restent en mémoire pendant la lecture. Pour la reprise, l’appli conserve le nom du dernier hébergeur qui a affiché une image et la position de lecture. La liste de l’accueil contient le titre, la page d’épisode sans paramètres, la position et la durée. Elle reste sur le téléphone. Si tu épingles une saison, elle mémorise aussi les pages d’épisodes annoncées par le site, sans leurs paramètres. Aucun script tiers ne s’exécute pendant la détection. Le mode **Web** charge le cadre du lecteur choisi et ses scripts, sans interface JavaScript vers Android.
 
