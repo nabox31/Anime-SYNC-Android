@@ -23,7 +23,7 @@ final class Posters {
 
     void load(String url,ImageView view) {
         if (closed || !(url.startsWith("https://cdn.myanimelist.net/") || url.startsWith("https://s4.anilist.co/")
-                || url.startsWith("https://s.anilist.co/"))) return;
+                || url.startsWith("https://s.anilist.co/") || VoirCatalogue.coverAllowed(url))) return;
         view.setTag(url);
         Bitmap cached=images.get(url);
         if (cached!=null) { view.setImageBitmap(cached); return; }
