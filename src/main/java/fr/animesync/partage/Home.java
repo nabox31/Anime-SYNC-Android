@@ -257,6 +257,45 @@ public class Home extends StudioScreen {
     }
 
     private void preferences() {
+        LinearLayout account=card();
+        text(account,"MyAnimeList",21,ui.ink);
+        if(!notice.isEmpty())text(account,notice,14,ui.accent);
+        if(connected()) {
+            button(account,"Afficher ma liste MAL",true,this::openMal);
+            button(account,"Se déconnecter",false,()->{
+                Mal.prefs(this).edit().clear().apply();
+                draft=notice="";
+                render();
+            });
+        } else {
+            text(account,"1. Crée un Client ID",18,ui.ink);
+            text(account,"Connecte-toi sur MyAnimeList. Dans API Config, touche « Create ID », donne un nom à ton application et choisis Android comme App Type.",15,ui.muted);
+            button(account,"Ouvrir API Config",false,()->{
+                try {startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://myanimelist.net/apiconfig")));}
+                catch(ActivityNotFoundException e){toast("Navigateur indisponible.");}
+            });
+            gap(account,8);
+            text(account,"2. Configure le retour vers Atelier",18,ui.ink);
+            text(account,"Colle cette adresse dans « App Redirect URL » et enregistre le formulaire.",15,ui.muted);
+            text(account,Mal.REDIRECT,14,ui.ink).setTextIsSelectable(true);
+            button(account,"Copier l’adresse de retour",false,()->{
+                getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("App Redirect URL",Mal.REDIRECT));
+                toast("Adresse copiée.");
+            });
+            gap(account,8);
+            text(account,"3. Connecte ton compte",18,ui.ink);
+            text(account,"Colle uniquement le Client ID public. Touche le bouton puis accepte l’accès sur MyAnimeList. Ta liste s’ouvrira au retour.",15,ui.muted);
+            client=field(account,"Client ID MyAnimeList",draft,405,1);
+            button(account,"Se connecter avec MAL",true,()->{
+                remember();
+                if(!draft.trim().matches("[A-Za-z0-9._~-]{8,128}")){client.setError("Colle le Client ID public fourni par MAL.");return;}
+                try {startActivity(new Intent(Intent.ACTION_VIEW,Mal.login(this,draft.trim())));}
+                catch(ActivityNotFoundException e){toast("Navigateur indisponible.");}
+            });
+        }
+        LinearLayout versions=card();
+        text(versions,"Mises à jour",20,ui.ink);
+        button(versions,"Versions et notifications",false,()->startActivity(new Intent(this,UpdateScreen.class)));
         LinearLayout prefs=card();
         text(prefs,"Affichage",21,ui.ink);
         toggle(prefs,"Grille compacte","compact");
@@ -288,33 +327,12 @@ public class Home extends StudioScreen {
                 PlayHistory.clear(this);
                 render();
             }).show());
-        LinearLayout box=card();
-        text(box,"MyAnimeList",21,ui.ink);
-        if (!notice.isEmpty()) text(box,notice,15,ui.accent);
-        if (connected()) {
-            text(box,"Compte connecté",16,ui.accent);
-            button(box,"Se déconnecter",false,()->{Mal.prefs(this).edit().clear().apply();notice="";draft="";render();});
-        } else {
-            text(box,"Identifiant client public",15,ui.muted);
-            client=field(box,"Client ID MyAnimeList",draft.isEmpty()?Mal.prefs(this).getString("client",""):draft,405,1);
-            button(box,"Connecter MyAnimeList",true,()->{
-                remember();
-                if (draft.trim().isEmpty()) { client.setError("Identifiant requis");return; }
-                try { startActivity(new Intent(Intent.ACTION_VIEW,Mal.login(this,draft.trim()))); }
-                catch (ActivityNotFoundException e) { toast("Navigateur indisponible."); }
-            });
-            text(box,"Adresse de retour OAuth",15,ui.muted);
-            text(box,Mal.REDIRECT,14,ui.ink).setTextIsSelectable(true);
-            button(box,"Copier l’adresse",false,()->{
-                getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Adresse de retour OAuth",Mal.REDIRECT));
-                toast("Adresse copiée.");
-            });
-        }
         backupActions();
     }
     @Override public void onNewIntent(Intent i){
         super.onNewIntent(i);
         if(Intent.ACTION_VIEW.equals(i.getAction()))callback(i);
+        else if(i.getBooleanExtra("account",false))tab=2;
         if(resumed)render();
     }
     private void sync(Episode episode) {
@@ -332,10 +350,18 @@ public class Home extends StudioScreen {
             });
         }).start();
     }
+    private void openMal() {
+        startActivity(new Intent(this,LibraryScreen.class).putExtra("mal",true).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));
+    }
     private void callback(Intent intent){
         Uri u=intent.getData();if(u==null)return;tab=2;setIntent(new Intent());
         new Thread(()->{
-            String message;try{Mal.authorize(this,u);message="Connexion réussie.";}catch(Exception e){message=e.getMessage();}
+            String message;
+            try {
+                Mal.authorize(this,u);
+                runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()){toast("MyAnimeList connecté");openMal();}});
+                return;
+            }catch(Exception e){message="Connexion interrompue. Vérifie le Client ID et l’adresse de retour puis réessaie.";}
             final String result=message;runOnUiThread(()->{notice=result==null?"Connexion interrompue":result;if(resumed)render();});
         }).start();
     }
