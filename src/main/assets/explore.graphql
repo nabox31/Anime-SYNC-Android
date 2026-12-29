@@ -9,7 +9,7 @@ query Explore($page:Int!, $sort:[MediaSort], $term:String, $genre:String, $forma
   }
 }
 fragment Anime on Media {
-  id idMal isAdult type title { romaji english native } coverImage { large color } bannerImage
+  id idMal isAdult type synonyms title { romaji english native } coverImage { large color } bannerImage
   format status episodes duration genres averageScore seasonYear description(asHtml:false)
   studios(isMain:true) { nodes { name } }
   trailer { site id }
