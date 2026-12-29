@@ -22,7 +22,9 @@ final class DiscordActivity {
     private static final Handler main=new Handler(Looper.getMainLooper());
     private static DiscordActivity owner;
     private Runnable renew;
+    private volatile long generation;
     private Context context;
+    private String activeTitle,activeEpisode;
     private static SharedPreferences prefs(Context c){return c.getSharedPreferences("discordOAuth",0);}
     private static String encode(byte[] bytes){return Base64.encodeToString(bytes,Base64.URL_SAFE|Base64.NO_WRAP|Base64.NO_PADDING);}
     private static String random(){byte[] bytes=new byte[32];new SecureRandom().nextBytes(bytes);return encode(bytes);}
@@ -76,12 +78,19 @@ final class DiscordActivity {
         return true;
     }
     private static String error(Exception e){return e instanceof HttpError?"Discord HTTP "+((HttpError)e).status:"réponse ou réseau indisponible";}
-    private static final class HttpError extends Exception{final int status;HttpError(int status){this.status=status;}}
+    private static final class HttpError extends Exception{final int status;
+        final long retryAfter;
+        HttpError(Response response){
+            status=response.code();
+            long seconds=0;
+            try{seconds=(long)Math.ceil(Double.parseDouble(response.header("Retry-After","0")));}catch(NumberFormatException ignored){}
+            retryAfter=seconds;
+        }}
     private static JSONObject request(String path,RequestBody body,String bearer)throws Exception{
         Request.Builder b=new Request.Builder().url(API+path).post(body);
         if(bearer!=null)b.header("Authorization","Bearer "+bearer);
         try(Response r=http.newCall(b.build()).execute()){
-            if(!r.isSuccessful())throw new HttpError(r.code());
+            if(!r.isSuccessful())throw new HttpError(r);
             return r.code()==204?new JSONObject():new JSONObject(r.body().string());
         }
     }
@@ -105,29 +114,57 @@ final class DiscordActivity {
     }
     void play(Context c,String title,String episode){
         if(!prefs(c).contains("access"))return;
+        if(owner==this && title.equals(activeTitle) && episode.equals(activeEpisode))return;
         if(owner!=null)owner.stop();
+        activeTitle=title;
+        activeEpisode=episode;
         owner=this;
         context=c.getApplicationContext();
-        renew=new Runnable(){public void run(){
+        long current=++generation;
+        renew=new Runnable(){
+            private long delaySeconds=15;
+            public void run(){
             queue.execute(()->{
                 SharedPreferences p=prefs(context);
-                if(!p.contains("access"))return;
+                if(current!=generation || !p.contains("access"))return;
+                long next=TimeUnit.MINUTES.toSeconds(12);
                 try{
                     JSONObject a=new JSONObject().put("name","Anime-SYNC").put("type",3).put("platform","android")
                         .put("application_id",ID).put("details",title).put("state",episode);
                     JSONObject body=new JSONObject().put("activities",new JSONArray().put(a));
                     if(p.contains("session"))body.put("token",p.getString("session",""));
-                    JSONObject out=request("/users/@me/headless-sessions",json(body),bearer(p));
+                    String access=bearer(p);
+                    JSONObject out;
+                    try{
+                        out=request("/users/@me/headless-sessions",json(body),access);
+                    }catch(HttpError e){
+                        if(e.status!=404 || !body.has("token") || generation!=current)throw e;
+                        body.remove("token");
+                        p.edit().remove("session").apply();
+                        out=request("/users/@me/headless-sessions",json(body),access);
+                    }
+                    delaySeconds=15;
                     p.edit().putString("session",out.getString("token")).putString("status","Épisode publié sur Discord").apply();
-                }catch(Exception e){p.edit().putString("status","Publication interrompue · "+error(e)).apply();}
+                }catch(Exception e){
+                    boolean transientFailure=e instanceof java.io.IOException || (e instanceof HttpError &&
+                        (((HttpError)e).status>=500 || ((HttpError)e).status==429));
+                    if(transientFailure){
+                        next=delaySeconds;
+                        if(e instanceof HttpError)next=Math.max(next,((HttpError)e).retryAfter);
+                        delaySeconds=Math.min(300,delaySeconds*2);
+                    }
+                    p.edit().putString("status","Publication interrompue · "+error(e)).apply();
+                }
+                long retry=next;
+                main.post(()->{if(generation==current)main.postDelayed(this,TimeUnit.SECONDS.toMillis(retry));});
             });
-            main.postDelayed(this,TimeUnit.MINUTES.toMillis(12));
+
         }};
         renew.run();
     }
     void stop(){
         if(owner!=this)return;
-        owner=null;main.removeCallbacks(renew);
+        generation++;owner=null;main.removeCallbacks(renew);
         queue.execute(()->{try{remove(context);}catch(Exception e){prefs(context).edit().putString("status","Arrêt à confirmer · "+error(e)).apply();}});
     }
 }

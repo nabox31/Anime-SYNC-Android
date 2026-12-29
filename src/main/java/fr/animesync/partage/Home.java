@@ -346,7 +346,7 @@ public class Home extends StudioScreen {
         }
         LinearLayout versions=card();
         text(versions,"Mises à jour",20,ui.ink);
-        text(versions,"4.0.0 · Bêta 2",15,ui.muted);
+        text(versions,"4.0.0 · Bêta 3",15,ui.muted);
         LinearLayout prefs=card();
         text(prefs,"Affichage",21,ui.ink);
         toggle(prefs,"Grille compacte","compact");

@@ -133,7 +133,7 @@ final class EpisodePlayer {
                     if(rendered)viewed.start(player.getCurrentPosition());
                 } else viewed.stop(player.getCurrentPosition());
                 if(playing && !host.settings.getBoolean("privatePlayback",false))activity.play(host,host.presenceTitle(),host.presenceEpisode());
-                else activity.stop();
+                else if(!player.getPlayWhenReady() || player.getPlaybackState()!=Player.STATE_BUFFERING)activity.stop();
                 if(playing && host.settings.getBoolean("discordPresence",false) && !host.settings.getBoolean("privatePlayback",false))
                     presence.start(host.presenceTitle(),host.presenceEpisode());
                 else presence.stop();
@@ -142,8 +142,12 @@ final class EpisodePlayer {
                 if(playing)view.postDelayed(checkpoint,10000);
                 else remember();
             }
+            @Override public void onPlayWhenReadyChanged(boolean playWhenReady,int reason) {
+                if(current==player && !playWhenReady)activity.stop();
+            }
             @Override public void onPlaybackStateChanged(int state) {
                 if(current!=player)return;
+                if(state==Player.STATE_ENDED || state==Player.STATE_IDLE)activity.stop();
                 if(state==Player.STATE_READY) {
                     ready=true;
                     ended=false;

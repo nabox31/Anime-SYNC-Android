@@ -149,6 +149,8 @@ public class AnimeDetail extends StudioScreen {
         fit(launch,11,15);
         expand(launch);
         button(watch,getString(R.string.episodes_title),false,()->PlaybackScreen.choose(this,media,row));
+        int malId=media.optInt("idMal",mal);
+        if(malId>0)button(progress,"Ma fiche MyAnimeList",false,()->MalEditor.open(this,malId,title(media),this::tracking));
         JSONObject target=attach==null?null:data.seasons.get(attach);
         if (target!=null && target!=row && row==null) {
             button(progress,"Associer à "+target.optString("title")+" · S"+target.optInt("season"),true,()->{
@@ -165,7 +167,7 @@ public class AnimeDetail extends StudioScreen {
             return;
         }
         if (row==null || !row.has("media")) {
-            button(progress,row==null?"＋  Ajouter à ma liste":"Associer cette fiche à ma saison",false,()->{
+            button(progress,row==null?"＋  Garder sur ce téléphone":"Associer cette fiche à ma saison",false,()->{
                 Shelf.bookmark(this,media);
                 if (Shelf.read(this).find(media)==null) toast("Ce titre est déjà associé à une autre fiche.");
                 tracking();
