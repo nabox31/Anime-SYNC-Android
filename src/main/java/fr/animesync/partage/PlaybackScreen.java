@@ -786,6 +786,8 @@ public final class PlaybackScreen extends StudioScreen {
         scroll.scrollTo(0,0);
     }
 
+    boolean hasMediaData() {return player.hasMediaData();}
+
     void startNative(Link media) {startPlayer(Uri.parse(media.url),media.kind);}
 
     private void play(Uri uri,String kind) {

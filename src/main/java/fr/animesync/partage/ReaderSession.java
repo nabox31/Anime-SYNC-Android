@@ -11,18 +11,18 @@ import fr.animesync.partage.VoiranimePage.Reader;
 
 /** All transitions happen on the UI thread, except for the one outstanding document read. */
 final class ReaderSession {
-    private static final long FIRST_FRAME_MS=15000, SEARCH_MS=45000;
+    private static final long FIRST_FRAME_MS=15000, DECODER_GRACE_MS=12000, SEARCH_MS=45000;
     private final Handler ui=new Handler(Looper.getMainLooper());
     private final PlaybackScreen host;
     private final ReaderPlan plan;
     final VoiranimePage menu;
     private final Map<Integer,String> labels=new HashMap<>();
-    private final Runnable timeout=this::failed;
+    private final Runnable timeout=this::checkFrame;
     private long deadline;
     private Call pending;
     private Reader current;
     private Link media;
-    private boolean closed,rendered;
+    private boolean closed,rendered,extended;
 
     ReaderSession(PlaybackScreen host,VoiranimePage menu,Reader selected,String lastGood) {
         this.host=host;
@@ -43,7 +43,7 @@ final class ReaderSession {
         pending=null;
         if(media!=null)host.stopNative();
         media=null;
-        rendered=false;
+        rendered=extended=false;
     }
 
     void cancel() {
@@ -117,6 +117,19 @@ final class ReaderSession {
         host.readerStatus("Ouverture "+media.kind+"  ·  "+current.link.host());
         ui.postDelayed(timeout,Math.min(left,FIRST_FRAME_MS));
         host.startNative(candidate);
+    }
+
+    // Slow Android decoders may start after the initial network timeout.
+    // Wait once if the player already has track, buffer or duration information.
+    // I/O errors still fail over immediately and the search budget never grows.
+    private void checkFrame() {
+        if(closed || rendered || media==null)return;
+        long remaining=deadline-SystemClock.elapsedRealtime();
+        if(!extended && remaining>0 && host.hasMediaData()) {
+            extended=true;
+            host.playbackStatus("Démarrage de la vidéo…");
+            ui.postDelayed(timeout,Math.min(remaining,DECODER_GRACE_MS));
+        } else failed();
     }
 
     void firstFrame() {
