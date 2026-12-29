@@ -12,18 +12,40 @@ final class Atelier {
     static final int CREAM=0xfffcfcff;
     static final int INK=0xff16171f;
     static final int VERMILION=0xffca2047;
-    final int paper, surface, ink, muted, accent, line, wash;
+    enum Palette {
+        ORIGINAL("Atelier", "Graphite et carmin", 0xff0d0e14,0xff1b1c26,0xff252633,0xff30313d,0xffff627e,
+            0xfff6f6fa,0xffffffff,0xffebebf3,0xffe3e3ed,VERMILION,R.style.InkTheme,R.style.AtelierTheme),
+        SAKURA("Sakura", "Prune et rose tendre", 0xff211520,0xff31212f,0xff442d3d,0xff624252,0xffffa7cc,
+            0xfffff5f8,0xfffffbfd,0xfff6e1ea,0xffdfbfcd,0xff9d3463,R.style.SakuraNight,R.style.SakuraDay),
+        OCEAN("Océan", "Bleu marine et turquoise", 0xff091d26,0xff102f39,0xff17414b,0xff305865,0xff76e1d8,
+            0xfff1faf9,0xffffffff,0xffdcefeb,0xffb5d7d2,0xff156863,R.style.OceanNight,R.style.OceanDay),
+        AMBRE("Ambre", "Encre brune et or", 0xff201a14,0xff31271c,0xff443625,0xff62513d,0xffffcb80,
+            0xfffcf6ed,0xfffffcf7,0xfff4e5cf,0xffd8c6a9,0xff875413,R.style.AmbreNight,R.style.AmbreDay);
+        final String label,description;
+        final int[] dark,light;
+        final int primary,nightStyle,dayStyle;
+        Palette(String label,String description,int bg,int surface,int wash,int line,int accent,
+                int dayBg,int daySurface,int dayWash,int dayLine,int primary,int nightStyle,int dayStyle) {
+            this.label=label;this.description=description;
+            dark=new int[]{bg,surface,wash,line,accent};
+            light=new int[]{dayBg,daySurface,dayWash,dayLine,primary};
+            this.primary=primary;this.nightStyle=nightStyle;this.dayStyle=dayStyle;
+        }
+        static Palette read(android.content.SharedPreferences prefs) {
+            try{return valueOf(prefs.getString("palette","ORIGINAL"));}
+            catch(IllegalArgumentException ignored){return ORIGINAL;}
+        }
+    }
+    final Palette palette;
+    final int paper,surface,ink,muted,accent,line,wash,primary;
     final boolean night;
 
-    Atelier(boolean night) {
+    Atelier(boolean night,Palette palette) {
         this.night=night;
-        paper=night?0xff0d0e14:0xfff6f6fa;
-        surface=night?0xff1b1c26:0xffffffff;
-        ink=night?CREAM:INK;
-        muted=night?0xffb1b2c4:0xff626379;
-        accent=night?0xffff627e:VERMILION;
-        line=night?0xff30313d:0xffe3e3ed;
-        wash=night?0xff252633:0xffebebf3;
+        this.palette=palette;
+        int[] paint=night?palette.dark:palette.light;
+        paper=paint[0];surface=paint[1];wash=paint[2];line=paint[3];accent=paint[4];
+        primary=palette.primary;ink=night?CREAM:INK;muted=night?0xffb1b2c4:0xff626379;
     }
 
     static int dp(Context c,int v) {
@@ -49,7 +71,7 @@ final class Atelier {
 
     void button(Button b,boolean filled) {
         Context c=b.getContext();
-        GradientDrawable shape=stock(c,filled?VERMILION:wash,14);
+        GradientDrawable shape=stock(c,filled?primary:wash,14);
         b.setMinimumHeight(dp(c,52));
         RippleDrawable touch=new RippleDrawable(ColorStateList.valueOf(0x449192aa),shape,null);
         b.setBackgroundTintList(null);

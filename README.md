@@ -2,7 +2,7 @@
 
 Une bibliothèque Android pour découvrir des animés, regarder et suivre ses épisodes et organiser sa semaine. Toute la collection locale fonctionne sans compte.
 
-**[Télécharger l’APK 3.1.1](https://github.com/nabox31/Anime-SYNC-Android/releases/download/partage-v3.1.1/Anime-SYNC-Partage-3.1.1.apk)** · [Notes de version](https://github.com/nabox31/Anime-SYNC-Android/releases/tag/partage-v3.1.1) · [Archives](https://github.com/nabox31/Anime-SYNC-Android/releases)
+**[Télécharger l’APK 3.2.0](https://github.com/nabox31/Anime-SYNC-Android/releases/download/partage-v3.2.0/Anime-SYNC-Partage-3.2.0.apk)** · [Notes de version](https://github.com/nabox31/Anime-SYNC-Android/releases/tag/partage-v3.2.0) · [Archives](https://github.com/nabox31/Anime-SYNC-Android/releases)
 
 <p>
   <img src="docs/atelier-accueil-300.png" alt="Accueil, titre à la une et tendances" width="24%">
@@ -28,6 +28,8 @@ Une bibliothèque Android pour découvrir des animés, regarder et suivre ses é
 Dans **Accueil**, écris directement dans **Rechercher un animé…**. Dès la deuxième lettre, Atelier cherche pendant la saisie. Pour un titre d’un seul caractère, valide avec la loupe du clavier. Touche un résultat pour ouvrir sa fiche. Le format, l’année et le titre alternatif s’affichent quand ils sont connus.
 
 **SNK**, **JJK**, **MHA** et **HxH** fonctionnent aussi dans **Regarder**. Depuis l’accueil, **Chercher aussi dans Regarder** reprend la saisie pour trouver les épisodes. Les fiches de ta collection et celles en mémoire peuvent ressortir avec un accent manquant, des mots dans un autre ordre ou une petite faute. Une recherche validée ou suivie de l’ouverture d’une fiche se retrouve dans la barre vide.
+
+Dans **Espace → Réglages → Apparence**, touche **Thème** pour prévisualiser et choisir Atelier, Sakura, Océan ou Ambre. Le soleil ou la lune dans Espace bascule chaque palette entre jour et nuit. Ton choix est mémorisé sur cet appareil.
 
 Le thème sombre est activé si tu n’as encore jamais choisi de thème. Les préférences enregistrées sont conservées.
 

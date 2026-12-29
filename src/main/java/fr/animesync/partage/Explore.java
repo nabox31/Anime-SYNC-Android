@@ -190,7 +190,7 @@ public class Explore extends StudioScreen {
         ImageView play=new ImageView(this);
         play.setImageResource(R.drawable.ic_play);
         play.setPadding(dp(14),dp(13),dp(12),dp(13));
-        play.setBackground(panel(Atelier.VERMILION,24));
+        play.setBackground(panel(ui.primary,24));
         card.addView(play,dp(46),dp(46));
         card.setContentDescription("Reprendre "+item.title+" · "+item.detail()+" à "+PlayHistory.time(item.position));
         card.setFocusable(true);
@@ -321,7 +321,7 @@ public class Explore extends StudioScreen {
                 boolean active=i==filter.day;
                 LinearLayout cell=column();
                 cell.setGravity(Gravity.CENTER);
-                cell.setBackground(new InsetDrawable(panel(active?Atelier.VERMILION:ui.surface,12),dp(2)));
+                cell.setBackground(new InsetDrawable(panel(active?ui.primary:ui.surface,12),dp(2)));
                 cell.setSelected(active);
                 cell.setFocusable(true);
                 cell.setMinimumHeight(dp(62));
@@ -571,7 +571,7 @@ public class Explore extends StudioScreen {
         int width=getResources().getConfiguration().screenWidthDp;
         int height=Math.max(254,Math.min(350,(int)(width*0.75f)));
         Backdrop hero=backdrop(holder,height,Feeds.cover(media),media.optString("bannerImage"));
-        badge(hero,"À LA UNE").setBackground(panel(Atelier.VERMILION,9));
+        badge(hero,"À LA UNE").setBackground(panel(ui.primary,9));
         LinearLayout caption=overlay(hero);
         TextView name=text(caption,title(media),26,Atelier.CREAM);
         name.setMaxLines(2);

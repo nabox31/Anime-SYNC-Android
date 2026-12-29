@@ -22,8 +22,8 @@ abstract class StudioScreen extends Activity {
 
     @Override public void onCreate(Bundle state) {
         settings=getSharedPreferences("preferences",MODE_PRIVATE);
-        ui=new Atelier(settings.getBoolean("night",true));
-        setTheme(ui.night?R.style.InkTheme:R.style.AtelierTheme);
+        ui=new Atelier(settings.getBoolean("night",true),Atelier.Palette.read(settings));
+        setTheme(ui.night?ui.palette.nightStyle:ui.palette.dayStyle);
         super.onCreate(state);
         getWindow().setStatusBarColor(ui.paper);
         getWindow().setNavigationBarColor(ui.paper);
@@ -45,7 +45,7 @@ abstract class StudioScreen extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        if (settings.getBoolean("night",true)!=ui.night) recreate();
+        if (settings.getBoolean("night",true)!=ui.night || Atelier.Palette.read(settings)!=ui.palette) recreate();
     }
 
     @Override protected void onDestroy() {
@@ -130,7 +130,7 @@ abstract class StudioScreen extends Activity {
         b.setTextSize(13);
         b.setTextColor(active?Atelier.CREAM:ui.ink);
         b.setBackground(new InsetDrawable(new RippleDrawable(ColorStateList.valueOf(0x337f7f7f),
-            panel(active?Atelier.VERMILION:ui.surface,12),null),0,dp(6),dp(6),dp(6)));
+            panel(active?ui.primary:ui.surface,12),null),0,dp(6),dp(6),dp(6)));
         b.setPadding(dp(13),0,dp(19),0);
         b.setSelected(active);
         return b;

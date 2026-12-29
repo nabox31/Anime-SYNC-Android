@@ -12,4 +12,28 @@
         <item name="android:colorPrimaryDark">#0D0E14</item>
         <item name="android:fontFamily">sans-serif</item>
     </style>
+    <style name="SakuraNight" parent="InkTheme">
+        <item name="android:windowBackground">#211520</item>
+        <item name="android:colorAccent">#FFA7CC</item>
+    </style>
+    <style name="SakuraDay" parent="AtelierTheme">
+        <item name="android:windowBackground">#FFF5F8</item>
+        <item name="android:colorAccent">#9D3463</item>
+    </style>
+    <style name="OceanNight" parent="InkTheme">
+        <item name="android:windowBackground">#091D26</item>
+        <item name="android:colorAccent">#76E1D8</item>
+    </style>
+    <style name="OceanDay" parent="AtelierTheme">
+        <item name="android:windowBackground">#F1FAF9</item>
+        <item name="android:colorAccent">#156863</item>
+    </style>
+    <style name="AmbreNight" parent="InkTheme">
+        <item name="android:windowBackground">#201A14</item>
+        <item name="android:colorAccent">#FFCB80</item>
+    </style>
+    <style name="AmbreDay" parent="AtelierTheme">
+        <item name="android:windowBackground">#FCF6ED</item>
+        <item name="android:colorAccent">#875413</item>
+    </style>
 </resources>
