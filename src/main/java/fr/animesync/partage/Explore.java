@@ -125,10 +125,24 @@ public class Explore extends StudioScreen {
             {"Lecteur omniscient", "Sleepy-C · UMI · sing N song", "Choisir un épisode", "https://www.webtoons.com/fr/fantasy/omniscient-reader/list?title_no=2175"},
             {"Eleceed", "Jeho Son · ZHENA", "Choisir un épisode", "https://www.webtoons.com/fr/fantasy/eleceed/list?title_no=2861"}
         });
+        button(form,"Lecteur omniscient · Chapitres VF",true,this::openScans);
         ScrollView scroll=new ScrollView(this);
         scroll.addView(form);
         new AlertDialog.Builder(this).setTitle("Lectures françaises").setView(scroll)
             .setNegativeButton("Fermer",null).show();
+    }
+
+    private void openScans() {
+        android.webkit.WebView view=new android.webkit.WebView(this);
+        view.getSettings().setJavaScriptEnabled(true);
+        view.getSettings().setDomStorageEnabled(true);
+        view.getSettings().setAllowFileAccess(false);
+        view.getSettings().setAllowContentAccess(false);
+        AlertDialog dialog=new AlertDialog.Builder(this).setView(view)
+            .setNegativeButton("Fermer",null).create();
+        dialog.setOnDismissListener(d->{view.stopLoading();view.destroy();});
+        dialog.show();
+        view.loadUrl("file:///android_asset/Lecteur-omniscient-VF.html");
     }
 
     private void readingSection(LinearLayout form,String heading,String[][] titles) {
