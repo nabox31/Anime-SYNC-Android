@@ -1,98 +1,14 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src https://anime-sama.tv https://cdn.jsdelivr.net"><title>Bibliothèque · Anime-SYNC</title>
-<style>
-*{box-sizing:border-box}html{color-scheme:dark;scroll-padding-top:68px}body{margin:0;background:#171819;color:#f5f0e5;font:16px/1.45 system-ui,sans-serif}main{max-width:980px;margin:auto;padding:0 18px 56px}button,input,select{font:inherit}button,select{color:inherit;background:#262829;border:1px solid #444649;border-radius:8px;min-height:44px;padding:8px 13px}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #fbba84}button:disabled{opacity:.42}.mast{display:flex;justify-content:space-between;align-items:center;margin:0 0 24px;padding:14px 0;border-bottom:1px solid #46443f;color:#f1be94}.mast b{font:600 16px Georgia,serif}.mast span,.muted,small{color:#bab6ad}h1,h2{font-family:Georgia,serif;font-weight:500;line-height:1.04;letter-spacing:-.03em}h1{font-size:clamp(34px,8vw,60px);margin:10px 0 16px}h2{font-size:26px;margin:32px 0 14px}.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 18px}input{min-width:0;width:100%;background:#242526;color:inherit;border:1px solid #4a4946;border-radius:9px;padding:12px 14px}.controls input{flex:1 1 150px}.active,.primary{background:#ecc49f;color:#241e19;border-color:#ecc49f}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:22px 14px}.tile{background:none;border:0;text-align:left;padding:0;align-self:start;line-height:1.2}.tile img,.cover{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:6px;background:#302d31;display:block}.tile strong{display:block;font-size:15px;margin-top:8px}.tile small{font-size:12px}.hero{display:grid;grid-template-columns:minmax(85px,31%) 1fr;gap:18px;align-items:end;margin:22px 0}.hero h1{font-size:clamp(24px,6.8vw,54px);overflow-wrap:anywhere}.back{background:transparent;color:#e5c4a9}.row{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;border:0;border-bottom:1px solid #343536;border-radius:0;background:transparent;text-align:left;padding:14px 4px}.row small{white-space:nowrap}details{margin:18px 0;color:#d4cfc5}summary{cursor:pointer;font-weight:600}.more{display:block;margin:20px auto}.reading{background:#090a0b}.reading main{padding:0;max-width:none}.readbar{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;background:#171819f5;padding:7px 12px;border-bottom:1px solid #343536}.readbar div{flex:1;min-width:0}.readbar b,.readbar small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.readbar small{font-size:11px}.readbar button{font-size:14px}.strip{max-width:760px;margin:auto}.strip img{width:100%;height:auto;display:block}.strip figure{margin:0;min-height:12px}.strip button{display:block;margin:20px auto}.end{display:flex;align-items:center;justify-content:center;gap:8px;margin:20px 8px;padding-bottom:24px}.end b{font-size:14px}.read-foot{font-size:13px;text-align:center;padding:12px;color:#c5bdb4}.hidebar .readbar{position:fixed;transform:translateY(-110%)}.readbar{width:100%}.empty{padding:22px 0;color:#d2cabe}select{max-width:100%}
-.resume{width:100%;display:flex;align-items:center;text-align:left;gap:14px;padding:10px;background:#282722;border-color:#554937}.resume img{width:48px;height:64px;object-fit:cover;border-radius:4px}.resume div{flex:1}.resume strong,.resume span,.resume small{display:block}.resume small{font-size:11px;color:#edc8a9}.resume span{font-size:13px;color:#cbc7bd}
-</style></head><body><main id="app"></main><script src="manhwa-index.js"></script><script>
-'use strict';
-const app=document.querySelector('#app'), titles=new Map(catalogue.map(x=>[x[0],x]));
-const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const get=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
-const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-const favorites=new Set(get('stars',[]));let query='',onlyStars=false,limit=36,epoch=0,chapterLimit=60,chapterSearch='',reverse=false;
-let reading=null,observer,libraryTop=0;
-function node(tag,cls='',str=''){const e=document.createElement(tag);e.className=cls;e.textContent=str;return e}
-function btn(label,fn,cls=''){const b=node('button',cls,label);b.onclick=fn;return b}
-function input(label,val,fn){const i=node('input');i.type='search';i.placeholder=label;i.setAttribute('aria-label',label);i.value=val;i.oninput=()=>fn(i.value);return i}
-function cover(slug,cls){const i=node('img',cls);i.alt='';i.loading='lazy';i.src='https://cdn.jsdelivr.net/gh/Anime-Sama/IMG@img/contenu/thumb/'+slug+'.webp';return i}
-function go(parts){location.hash=parts.map(encodeURIComponent).join('/')}
-function goBack(){const parts=location.hash.slice(1).split('/').map(decodeURIComponent);if(!titles.has(parts[0]))return false;go(parts[2]?parts.slice(0,2):[]);return true}
-function mast(){const e=node('header','mast');e.append(node('b','','Anime-SYNC'),node('span','','Anime-Sama'));return e}
-function library(){
- app.append(mast(),node('h1','','Webcomics'));
- const recent=get('recent',null);
- if(recent&&titles.has(recent.slug)){
-   const shelf=node('div','continue'),copy=node('div');copy.append(node('small','','Reprendre la lecture'),node('strong','',titles.get(recent.slug)[1]),node('span','',recent.label));
-   const b=btn('',()=>go([recent.slug,recent.group,recent.id]),'resume');b.append(cover(recent.slug,''),copy,node('b','','›'));shelf.append(b);app.append(shelf);
- }
- const tools=node('div','controls'),grid=node('div','grid'),count=node('p','muted'),more=btn('Afficher la suite',()=>{limit+=36;draw()},'more');
- const stars=btn('Favoris',()=>{onlyStars=!onlyStars;limit=36;draw()});
- tools.append(input('Rechercher une série',query,v=>{query=v;limit=36;draw()}),stars);app.append(tools,count,grid,more);
- function draw(){const q=norm(query.trim()),rows=catalogue.filter(([s,t])=>(!onlyStars||favorites.has(s))&&(!q||norm(t+' '+s.replaceAll('-',' ')).includes(q)));grid.replaceChildren();
- count.textContent=rows.length+' série'+(rows.length===1?'':'s');stars.classList.toggle('active',onlyStars);stars.setAttribute('aria-pressed',String(onlyStars));
- for(const [slug,title,vf] of rows.slice(0,limit)){const b=btn('',()=>{libraryTop=scrollY;go([slug])},'tile');b.append(cover(slug,''),node('strong','',title),node('small','',vf?'Français':'Édition Anime-Sama'));grid.append(b)}
- more.hidden=limit>=rows.length;more.style.display=more.hidden?'none':'';if(!rows.length)grid.append(node('p','empty',onlyStars?'Aucun favori correspondant.':'Aucune série à ce nom.'))}
- draw();requestAnimationFrame(()=>scrollTo(0,libraryTop));
-}
-async function load(path,field){
- const key='meta:'+path,cached=get(key,null);
- if(cached&&Date.now()-cached.time<6*3600000)return cached.value;
- try{const response=await fetch(path);if(!response.ok)throw Error();const value=await response.json();if(!(field in value))throw Error();put(key,{time:Date.now(),value});return value}
- catch(e){if(cached)return cached.value;throw e}
-}
-function loading(text){const e=node('p','muted',text);e.setAttribute('role','status');app.append(e);return e}
-function fail(area){area.replaceChildren(node('p','empty','Source indisponible. Vérifie ta connexion puis réessaie.'),btn('Réessayer',route))}
-async function detail(slug,requested,id,myEpoch){
- const title=titles.get(slug)[1],base='/fiche?s='+slug;
- if(!id){app.append(mast(),btn('‹ Bibliothèque',()=>go([]),'back'));const hero=node('div','hero'),label=node('div');hero.append(cover(slug,'cover'),label);
- label.append(node('small','','Anime-Sama'),node('h1','',title));const star=btn('',()=>{if(favorites.has(slug))favorites.delete(slug);else favorites.add(slug);put('stars',[...favorites]);star.textContent=favorites.has(slug)?'★ En favoris':'☆ Favori'});star.textContent=favorites.has(slug)?'★ En favoris':'☆ Favori';label.append(star);app.append(hero)}
- const pending=loading('Chargement de la fiche…');
- try{
- const info=await load(base,'groups');if(epoch!==myEpoch)return;
- const groups=info.groups;const chosen=groups.find(g=>g[1]===requested)||groups[0];
- if(!id){if(info.genres.length)pending.before(node('p','muted',info.genres.join(' · ')));
- if(info.summary){const d=node('details');d.append(node('summary','','Synopsis'),node('p','',info.summary));pending.before(d)}
- if(groups.length>1){const select=node('select');select.setAttribute('aria-label','Partie de la série');for(const [label,path] of groups){const o=node('option','',label);o.value=path;o.selected=chosen[1]===path;select.append(o)}select.onchange=()=>{chapterSearch='';chapterLimit=60;go([slug,select.value])};pending.before(select)}}
- if(!chosen){pending.textContent='Aucun chapitre VF référencé sur cette fiche.';return}
- const group=chosen[1];pending.textContent='Chargement des chapitres…';
- const data=await load('/chapitres?s='+slug+'&g='+encodeURIComponent(group),'chapters');if(epoch!==myEpoch)return;
- const rows=data.chapters;if(!rows.length){pending.textContent='Aucune page disponible dans cette partie.';return}
- pending.remove();const key='progress:'+slug+':'+group,progress=get(key,null);
- const index=rows.findIndex(x=>x[0]===Number(id));
- if(id&&index>=0){reader(slug,group,data,index,key);return}
- const last=rows.find(x=>x[0]===progress?.id),start=last||rows[0];app.append(btn(last?'Reprendre · '+last[1]:'Lire · '+start[1],()=>go([slug,group,start[0]]),'primary'),node('h2','',rows.length+' chapitres'));
- const tools=node('div','controls'),list=node('div'),more=btn('Afficher la suite',()=>{chapterLimit+=60;draw()},'more');
- const order=btn(reverse?'Récents ↓':'Premiers ↑',()=>{reverse=!reverse;order.textContent=reverse?'Récents ↓':'Premiers ↑';draw()});tools.append(input('Trouver un chapitre',chapterSearch,v=>{chapterSearch=v;chapterLimit=60;draw()}),order);app.append(tools,list,more);
- function draw(){list.replaceChildren();let filtered=rows.filter(x=>norm(x[1]).includes(norm(chapterSearch)));if(reverse)filtered=filtered.reverse();for(const [cid,label,n] of filtered.slice(0,chapterLimit)){const b=btn('',()=>go([slug,group,cid]),'row');b.append(node('strong','',label),node('small','',n+' p. ›'));list.append(b)}more.style.display=filtered.length>chapterLimit?'':'none';if(!filtered.length)list.append(node('p','empty','Aucun chapitre correspondant.'))}draw();
- }catch{if(epoch===myEpoch)fail(pending)}
-}
-function reader(slug,group,data,idx,key){
- const rows=data.chapters,[id,label,total]=rows[idx];document.body.classList.add('reading');app.replaceChildren();
- const bar=node('div','readbar'),caption=node('div'),mode=get('mode','strip'),one=mode==='page',mark=get(key,{});let page=Math.min(total,Math.max(1,mark.id===id?mark.page||1:1));
- const display=node('small'),strip=node('div','strip'),foot=node('p','read-foot'),end=node('div','end');
- caption.append(node('b','',label),display);
- const toggle=btn(one?'Page':'Continu',()=>{put('mode',one?'strip':'page');route()});toggle.setAttribute('aria-label','Changer de mode de lecture');
- bar.append(btn('‹ Fiche',()=>go([slug,group])),caption,toggle);app.append(bar,strip,foot,end);let tracking=true;
- function remember(n){if(!tracking)return;page=n;put(key,{id,page});display.textContent=titles.get(slug)[1]+' · '+page+'/'+total}
- function panel(n){const f=node('figure'),im=node('img');f.dataset.page=n;im.loading=(one||n===page)?'eager':'lazy';im.alt=label+' · Page '+n;
- im.src='https://anime-sama.tv/s2/scans/'+encodeURIComponent(data.name)+'/'+id+'/'+n+'.jpg';im.onload=()=>{f.style.minHeight='0'};im.onerror=()=>{const retry=btn('Page '+n+' · Réessayer',()=>{f.replaceChildren(im);im.src=im.src});f.replaceChildren(retry)};f.append(im);return f}
- function nav(){end.replaceChildren();const before=btn(one&&page>1?'‹ Page':'‹ Chapitre',()=>{if(one&&page>1){remember(page-1);single()}else if(idx>0)go([slug,group,rows[idx-1][0]])});
- const after=btn(one&&page<total?'Page ›':'Chapitre ›',()=>{if(one&&page<total){remember(page+1);single()}else if(idx+1<rows.length)go([slug,group,rows[idx+1][0]])},'primary');
- before.disabled=idx===0&&(!one||page===1);after.disabled=idx===rows.length-1&&(!one||page===total);end.append(before,after)}
- function single(){strip.replaceChildren(panel(page));foot.textContent='Page '+page+' sur '+total;nav();scrollTo(0,0)}
- put('recent',{slug,group,id,label});remember(page);
- if(one)single();else{
- const first=page;for(let n=1;n<=total;n++)strip.append(panel(n));
- // Reserve space while images decode so the active strip can be reached from a saved page.
- for(const frame of strip.children)frame.style.minHeight='65vh';
- observer=new IntersectionObserver(entries=>{const visible=entries.filter(e=>e.isIntersecting);if(visible.length)remember(Number(visible[0].target.dataset.page))},{rootMargin:'-18% 0px -65% 0px',threshold:0});
- for(const frame of strip.children)observer.observe(frame);
- if(first>1)strip.children[first-1].scrollIntoView();foot.textContent='Fin · '+label;nav()}
- strip.onclick=e=>{if(e.target.tagName==='IMG')document.body.classList.toggle('hidebar')};
- reading=()=>{tracking=false;if(observer)observer.disconnect()};
-}
-let priorSlug='';
-function route(){if(reading)reading();reading=null;const myEpoch=++epoch;document.body.className='';app.replaceChildren();scrollTo(0,0);
- const parts=location.hash.slice(1).split('/').map(decodeURIComponent),slug=parts[0];if(slug!==priorSlug){chapterSearch='';chapterLimit=60;priorSlug=slug}
- if(!titles.has(slug)){library();return}detail(slug,parts[1],parts[2],myEpoch);}
-onhashchange=route;route();
-</script></body></html>
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src https://anime-sama.tv https://cdn.jsdelivr.net">
+  <title>Lectures · Anime-SYNC</title>
+  <link rel="stylesheet" href="lectures.css">
+  <script defer src="manhwa-index.js"></script>
+  <script defer src="lectures.js"></script>
+</head>
+<body><main id="app"></main></body>
+</html>

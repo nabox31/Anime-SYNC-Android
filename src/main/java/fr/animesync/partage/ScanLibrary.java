@@ -1,6 +1,9 @@
 package fr.animesync.partage;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.widget.Toast;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.*;
@@ -32,6 +35,13 @@ public final class ScanLibrary extends Activity {
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){
                 Uri u=r.getUrl();
+                if(r.isForMainFrame() && r.hasGesture() && "https".equals(u.getScheme())
+                    && "actualitte.com".equals(u.getEncodedAuthority()) && u.getPath()!=null
+                    && u.getPath().startsWith("/livres/")){
+                    try {startActivity(new Intent(Intent.ACTION_VIEW,u));}
+                    catch(ActivityNotFoundException e){Toast.makeText(ScanLibrary.this,"Aucun navigateur disponible.",Toast.LENGTH_SHORT).show();}
+                    return true;
+                }
                 return !("https".equals(u.getScheme())&&LOCAL.equals(u.getHost())&&"/manhwa.html".equals(u.getPath()));
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
@@ -39,8 +49,10 @@ public final class ScanLibrary extends Activity {
                 if(!LOCAL.equals(u.getHost()))return null;
                 try{
                     String path=u.getPath();
-                    if("/manhwa.html".equals(path)||"/manhwa-index.js".equals(path))
-                        return new WebResourceResponse(path.endsWith(".js")?"application/javascript":"text/html","UTF-8",getAssets().open(path.substring(1)));
+                    if("/manhwa.html".equals(path)||"/manhwa-index.js".equals(path)||"/lectures.js".equals(path)||"/lectures.css".equals(path)){
+                        String type=path.endsWith(".js")?"application/javascript":path.endsWith(".css")?"text/css":"text/html";
+                        return new WebResourceResponse(type,"UTF-8",getAssets().open(path.substring(1)));
+                    }
                     String slug=u.getQueryParameter("s");
                     if(slug==null||!slug.matches("[a-z0-9_-]+"))throw new IOException();
                     if("/fiche".equals(path))return json(fiche(slug));
