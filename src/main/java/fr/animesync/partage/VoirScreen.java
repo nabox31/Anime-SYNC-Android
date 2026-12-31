@@ -25,6 +25,9 @@ public final class VoirScreen extends StudioScreen {
     private Call pending;
     private ScrollView scroll;
     private LinearLayout searchBar,body,section,navigation,catalogueHeader;
+    private CatalogueTitles titleSearch;
+    private int completedTerms;
+    private List<String> manualTerms=Collections.emptyList();
     private String format="Tout";
     private int comicPage;
     private EditText field;
@@ -101,6 +104,14 @@ public final class VoirScreen extends StudioScreen {
         catalogueHeader=column();
         catalogue.addView(catalogueHeader);
         catalogue.addView(body);
+        LinearLayout fiches=column();
+        catalogue.addView(fiches);
+        titleSearch=new CatalogueTitles(this,fiches,names->{
+            manualTerms=names;
+            if(!matching && selected==null && pending==null && completedTerms>0 &&
+                completedTerms<names.size() && results!=null && results.exact(names)==null)
+                lookup(completedTerms);
+        });
         navigation=dock(WATCH,()->{
             if(field.length()>0)field.setText("");
             else scroll.smoothScrollTo(0,0);
@@ -158,6 +169,8 @@ public final class VoirScreen extends StudioScreen {
 
     private void manualSearch(int delay) {
         cancel();
+        titleSearch.clear();
+        completedTerms=0;
         posters.reset();
         matching=direct=false;
         results=null;
@@ -218,22 +231,25 @@ public final class VoirScreen extends StudioScreen {
 
     private void lookup(int index) {
         String typed=field.getText().toString().trim();
-        String term=matching?queries.get(index):index==0?TitleSearch.lookup(typed):typed;
-        if(term.length()==1){manualSearch(0);return;}
+        if(!matching && index==0)manualTerms=titleSearch.search(typed);
+        List<String> terms=matching?queries:manualTerms;
+        if(!typed.isEmpty() && terms.isEmpty()) {
+            body.removeAllViews();
+            text(body,"Saisis un titre pour lancer la recherche.",15,ui.muted);
+            return;
+        }
+        String term=terms.isEmpty()?"":terms.get(index);
         int page=pageNumber;
         fetch(body,term.isEmpty()?"Chargement du catalogue…":"Recherche de « "+term+" »…",
             VoirCatalogue.list(term,page),doc->VoirCatalogue.results(doc,page),found->{
-                if(!matching && index==0 && found.cards.isEmpty() && !term.equalsIgnoreCase(typed)) {
-                    lookup(1);
-                    return;
-                }
-                if(!found.cards.isEmpty() || results==null || index==0)results=found;
-                if(matching) {
-                    Card exact=found.exact(queries);
-                    if(exact!=null){show(exact);return;}
-                    if(index+1<queries.size()){lookup(index+1);return;}
-                    direct=matching=false;
-                }
+                if(results==null || index==0)results=found;
+                else for(Card card:found.cards.values())results.cards.putIfAbsent(card.slug,card);
+                List<String> latest=matching?queries:manualTerms;
+                if(!matching)completedTerms=index+1;
+                Card exact=results.exact(latest);
+                if(matching && exact!=null){show(exact);return;}
+                if(exact==null && index+1<latest.size()){lookup(index+1);return;}
+                direct=matching=false;
                 drawResults();
             },()->lookup(index));
     }
@@ -243,7 +259,7 @@ public final class VoirScreen extends StudioScreen {
         boolean browse=field.getText().toString().trim().isEmpty();
         if(catalogueHeader.getChildCount()==0)drawCatalogue();
         if(results.cards.isEmpty()) {
-            text(body,browse?"Le catalogue n’est pas disponible.":"Aucun titre trouvé. Essaie un titre plus court ou en anglais.",16,ui.muted);
+            text(body,browse?"Le catalogue n’est pas disponible.":"Aucun résultat dans le catalogue Voiranime.",16,ui.muted);
             if(!browse)button(body,"Chercher dans les fiches animés",true,()->startActivity(
                 new Intent(this,Explore.class).putExtra("query",field.getText().toString().trim())));
             button(body,browse?"Réessayer":"Voir le catalogue",false,()->{
@@ -263,7 +279,10 @@ public final class VoirScreen extends StudioScreen {
             String image=series.optString("image");
             if(!image.isEmpty())saved.add(image);
         }
-        for(Card card:results.cards.values()) {
+        List<Card> cards=new ArrayList<>(results.cards.values());
+        Card exact=results.exact(manualTerms);
+        if(exact!=null){cards.remove(exact);cards.add(0,exact);}
+        for(Card card:cards) {
             if(i++%columns==0){row=line(body);row.setGravity(Gravity.TOP);}
             LinearLayout tile=column();
             row.addView(tile,new LinearLayout.LayoutParams(0,-2,1));
@@ -306,6 +325,7 @@ public final class VoirScreen extends StudioScreen {
 
     private void show(Card card) {
         posters.reset();
+        titleSearch.clear();
         selected=card;
         catalogueHeader.setVisibility(View.GONE);
         hideKeyboard();
@@ -611,7 +631,7 @@ public final class VoirScreen extends StudioScreen {
         drawCatalogue();
         searchBar.setVisibility(View.VISIBLE);
         navigation.setVisibility(View.VISIBLE);
-        if(results==null)lookup(0);else drawResults();
+        if(results==null)lookup(0);else {manualTerms=titleSearch.search(field.getText().toString().trim());drawResults();}
     }
 
     @Override public void onBackPressed(){back();}
@@ -647,6 +667,7 @@ public final class VoirScreen extends StudioScreen {
     }
     @Override protected void onDestroy() {
         cancel();
+        titleSearch.close();
         handler.removeCallbacksAndMessages(null);
         super.onDestroy();
     }

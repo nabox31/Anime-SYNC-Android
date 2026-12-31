@@ -87,8 +87,37 @@ final class VoirCatalogue {
         if(titles!=null && !titles.isNull("english"))terms.add(titles.optString("english").trim());
         terms.add(name.trim());
         if(titles!=null && !titles.isNull("romaji"))terms.add(titles.optString("romaji").trim());
-        terms.removeIf(s->s.length()<2 || s.length()>150);
-        return new ArrayList<>(terms);
+        if(titles!=null && !titles.isNull("native"))terms.add(titles.optString("native").trim());
+        JSONArray synonyms=media==null?null:media.optJSONArray("synonyms");
+        if(synonyms!=null)for(int i=0;i<synonyms.length();i++)
+            if(!synonyms.isNull(i))terms.add(synonyms.optString(i).trim());
+        return distinctTerms(terms);
+    }
+
+    private static List<String> distinctTerms(Collection<String> terms) {
+        Map<String,String> distinct=new LinkedHashMap<>();
+        for(String term:terms) {
+            String normalized=CollectionData.normalize(term);
+            if(term.length()>=2 && term.length()<=150 && !normalized.isEmpty())
+                distinct.putIfAbsent(normalized,term);
+            if(distinct.size()==6)break;
+        }
+        return new ArrayList<>(distinct.values());
+    }
+
+    static List<String> searchTerms(String typed,JSONArray media) {
+        List<String> terms=new ArrayList<>(Arrays.asList(TitleSearch.lookup(typed),typed));
+        TitleSearch.Query query=new TitleSearch.Query(typed);
+        JSONObject exact=null;
+        for(int i=0;i<media.length();i++){
+            JSONObject row=media.optJSONObject(i);
+            if(Feeds.visible(row) && query.media(row)==0){
+                if(exact!=null)return distinctTerms(terms);
+                exact=row;
+            }
+        }
+        if(exact!=null)terms.addAll(queries(typed,exact));
+        return distinctTerms(terms);
     }
 
     private static Request.Builder request(String path) {
