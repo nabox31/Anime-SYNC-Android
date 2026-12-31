@@ -1,7 +1,7 @@
 <resources>
     <string name="feature_position">%1$d  /  %2$d   ›</string>
     <string name="save_to_list">＋  Ma liste</string>
-    <string name="watch_title">Regarder</string>
+    <string name="watch_title">Catalogue</string>
     <string name="episodes_title">Épisodes</string>
     <string name="catalog_rating">★ %1$d</string>
     <string name="chain_episodes">Enchaîner après la lecture auto</string>
