@@ -11,7 +11,7 @@ import java.security.SecureRandom;
 import java.util.*;
 
 final class Mal {
-    static final String REDIRECT="fr.animesync.atelier://oauth/callback", API="https://api.myanimelist.net/v2/";
+    static final String REDIRECT="fr.animesync.atelier.lectures://oauth/callback", API="https://api.myanimelist.net/v2/";
     static SharedPreferences prefs(Context c){return c.getSharedPreferences("mal",Context.MODE_PRIVATE);}
     static String random(){byte[] bytes=new byte[48];new SecureRandom().nextBytes(bytes);return Base64.encodeToString(bytes,Base64.URL_SAFE|Base64.NO_WRAP|Base64.NO_PADDING);}
     static Uri login(Context c,String client){
@@ -82,6 +82,18 @@ final class Mal {
         if(!token.equals(prefs(c).getString("access","")))throw new Exception("La connexion au compte a changé.");
         prefs(c).edit().putString("catalogue",result.toString()).apply();
         return result;
+    }
+    static synchronized JSONObject entry(Context c,int id)throws Exception {
+        return request(API+"anime/"+id+"?fields=num_episodes,my_list_status","GET",access(c),null);
+    }
+    static synchronized void updateEntry(Context c,int id,String status,int watched,int score,JSONObject before)throws Exception {
+        List<String> fields=new ArrayList<>();
+        if(before==null || !status.equals(before.optString("status")))Collections.addAll(fields,"status",status);
+        if(before==null || watched!=before.optInt("num_episodes_watched"))Collections.addAll(fields,"num_watched_episodes",String.valueOf(watched));
+        if(before==null || score!=before.optInt("score"))Collections.addAll(fields,"score",String.valueOf(score));
+        if(fields.isEmpty())return;
+        request(API+"anime/"+id+"/my_list_status","PUT",access(c),form(fields.toArray(new String[0])));
+        prefs(c).edit().remove("catalogue").apply();
     }
     static synchronized void save(Context c,String title,int season,int ep)throws Exception {
         String token=access(c),query=season==1?title:title+" Season "+season;

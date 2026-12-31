@@ -54,7 +54,7 @@ public class UpdateScreen extends StudioScreen {
         SharedPreferences p=Updates.prefs(this);
         ReleaseInfo release=Updates.cached(this);
         boolean available=release!=null&&release.newer(version);
-        text(body,"Anime-SYNC Atelier  ·  "+version,14,ui.accent);
+        text(body,"Anime-SYNC  ·  "+version,14,ui.accent);
         if(!message.isEmpty())text(body,message,15,ui.ink);
         LinearLayout status=card(available?"Version "+release.version+" disponible":
             release==null?"Version installée · "+version:"Ton appli est à jour");
@@ -164,7 +164,7 @@ public class UpdateScreen extends StudioScreen {
     private void install() {
         if(ready==null||!ready.isFile()){message="Fichier expiré. Relance le téléchargement.";render();return;}
         if(!getPackageManager().canRequestPackageInstalls()){
-            new AlertDialog.Builder(this).setTitle("Autoriser Anime-SYNC Atelier")
+            new AlertDialog.Builder(this).setTitle("Autoriser Anime-SYNC")
                 .setMessage("Dans les réglages Android, active « Autoriser cette source », puis reviens ici pour confirmer la mise à jour.")
                 .setNegativeButton("Plus tard",null).setPositiveButton("Ouvrir les réglages",(d,i)->{
                     try{startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())),INSTALL);}

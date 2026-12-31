@@ -75,7 +75,7 @@ abstract class StudioScreen extends Activity {
         t.setTextSize(size);
         t.setTextColor(color);
         t.setPadding(0,dp(3),0,dp(3));
-        Atelier.type(t,size);
+        ui.lettering(t,size);
         parent.addView(t);
         return t;
     }
@@ -187,9 +187,7 @@ abstract class StudioScreen extends Activity {
             tab.setContentDescription(LABELS[i]);
             tab.setFocusable(true);
             tab.setBackground(new RippleDrawable(ColorStateList.valueOf(ui.line),null,panel(ui.wash,12)));
-            View stripe=new View(this);
-            stripe.setBackground(panel(selected?color:0x00000000,2));
-            tab.addView(stripe,dp(23),dp(3));
+            if(selected)tab.setBackground(panel(ui.wash,14));
             gap(tab,6);
             ImageView glyph=new ImageView(this);
             glyph.setImageResource(ICONS[i]);
@@ -366,7 +364,7 @@ abstract class StudioScreen extends Activity {
     }
 
     void toast(String message) { Toast.makeText(this,message,Toast.LENGTH_SHORT).show(); }
-    GradientDrawable panel(int color,int radius) { return Atelier.stock(this,color,radius); }
+    GradientDrawable panel(int color,int radius) { return Atelier.stock(this,color,ui.radius(radius)); }
 
     void confirmNext(JSONObject row,Runnable refresh) {
         if (!CollectionData.canAdvance(row)) {

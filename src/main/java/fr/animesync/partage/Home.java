@@ -295,6 +295,19 @@ public class Home extends StudioScreen {
         LinearLayout appearance=card();
         text(appearance,"Apparence",20,ui.ink);
         button(appearance,"Thème · "+ui.palette.label,false,this::themePicker);
+        LinearLayout viewing=card();
+        text(viewing,"Lecture",20,ui.ink);
+        String[] langs={"VOSTFR","VF"};
+        int selectedLang="vf".equals(settings.getString(VoirScreen.LANGUAGE,"vostfr"))?1:0;
+        button(viewing,"Version préférée · "+langs[selectedLang],false,()->new android.app.AlertDialog.Builder(this)
+            .setTitle("Langue des épisodes").setSingleChoiceItems(langs,selectedLang,(d,i)->{
+                settings.edit().putString(VoirScreen.LANGUAGE,i==0?"vostfr":"vf").apply();
+                d.dismiss();render();
+            }).setNegativeButton("Fermer",null).show());
+        button(viewing,"Téléchargements",false,()->startActivity(new Intent(this,OfflineScreen.class)));
+        DiscordActivity.controls(this,viewing,this::render);
+        toggle(viewing,"Partager la lecture avec Discord sur PC","discordPresence");
+        text(viewing,"Le compagnon Discord sur ton ordinateur affiche le titre et l’épisode pendant la lecture native. Connexion USB requise.",14,ui.muted);
         LinearLayout account=card();
         text(account,"MyAnimeList",21,ui.ink);
         if(!notice.isEmpty())text(account,notice,14,ui.accent);
@@ -313,7 +326,7 @@ public class Home extends StudioScreen {
                 catch(ActivityNotFoundException e){toast("Navigateur indisponible.");}
             });
             gap(account,8);
-            text(account,"2. Configure le retour vers Atelier",18,ui.ink);
+            text(account,"2. Configure le retour vers Anime-SYNC",18,ui.ink);
             text(account,"Colle cette adresse dans « App Redirect URL » et enregistre le formulaire.",15,ui.muted);
             text(account,Mal.REDIRECT,14,ui.ink).setTextIsSelectable(true);
             button(account,"Copier l’adresse de retour",false,()->{
@@ -333,7 +346,9 @@ public class Home extends StudioScreen {
         }
         LinearLayout versions=card();
         text(versions,"Mises à jour",20,ui.ink);
-        button(versions,"Versions et notifications",false,()->startActivity(new Intent(this,UpdateScreen.class)));
+        text(versions,"Anime-SYNC " + Updates.installed(this),15,ui.muted);
+        button(versions,"Versions et notifications",true,
+            ()->startActivity(new Intent(this,UpdateScreen.class)));
         LinearLayout prefs=card();
         text(prefs,"Affichage",21,ui.ink);
         toggle(prefs,"Grille compacte","compact");
@@ -393,6 +408,7 @@ public class Home extends StudioScreen {
     }
     private void callback(Intent intent){
         Uri u=intent.getData();if(u==null)return;tab=2;setIntent(new Intent());
+        if(DiscordActivity.callback(this,u,this::render))return;
         new Thread(()->{
             String message;
             try {

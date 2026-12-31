@@ -193,6 +193,7 @@ public class LibraryScreen extends StudioScreen {
         tabs.removeAllViews();
         segment(tabs,"Téléphone",!remote,()->{if(remote)switchSource();});
         segment(tabs,"MyAnimeList",remote,()->{if(!remote)switchSource();});
+        segment(tabs,"Hors ligne",false,()->startActivity(new Intent(this,OfflineScreen.class)));
         controls.removeAllViews();
         if(!selected.isEmpty()) {
             chip(controls,"Annuler",true,this::clearSelection);
@@ -222,7 +223,10 @@ public class LibraryScreen extends StudioScreen {
                 reload();
                 list.setSelection(0);
             }).show());
-        if (remote) chip(controls,"Actualiser",false,this::refresh);
+        if (remote) {
+            chip(controls,"＋ Ajouter",true,()->startActivity(new Intent(this,Explore.class)));
+            chip(controls,"Actualiser",false,this::refresh);
+        }
     }
 
     private void filterMenu() {
@@ -364,7 +368,10 @@ public class LibraryScreen extends StudioScreen {
                 button(empty,"Voir ma liste MyAnimeList",false,this::switchSource);
             } else if(login)button(empty,"Connecter MyAnimeList · Guide",true,()->startActivity(
                 new Intent(this,Home.class).putExtra("account",true)));
-            else if(!loading)button(empty,"Actualiser",true,this::refresh);
+            else if(!loading){
+                button(empty,"Chercher un animé à ajouter",true,()->startActivity(new Intent(this,Explore.class)));
+                button(empty,"Actualiser",false,this::refresh);
+            }
         }
         adapter.notifyDataSetChanged();
     }
@@ -521,6 +528,7 @@ public class LibraryScreen extends StudioScreen {
         if (remote) {
             String note=row.optInt("score")==0?"Non noté":"Note personnelle "+row.optInt("score")+"/10";
             dialog.setMessage(row.optString("status")+"\n"+progress(row)+"\n"+note)
+                .setNeutralButton("Modifier ma liste",(d,w)->MalEditor.open(this,row.optInt("id"),display(row),this::refresh))
                 .setPositiveButton("Voir la fiche",(d,w)->startActivity(new Intent(this,AnimeDetail.class).putExtra("mal",row.optInt("id"))))
                 .setNegativeButton("Fermer",null);
         } else {

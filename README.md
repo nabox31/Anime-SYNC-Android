@@ -1,8 +1,13 @@
-# Anime-SYNC · Atelier
+# Anime-SYNC
 
 Une bibliothèque Android pour découvrir des animés, regarder et suivre ses épisodes et organiser sa semaine. Toute la collection locale fonctionne sans compte.
 
-**[Télécharger l’APK 3.2.0](https://github.com/nabox31/Anime-SYNC-Android/releases/download/partage-v3.2.0/Anime-SYNC-Partage-3.2.0.apk)** · [Notes de version](https://github.com/nabox31/Anime-SYNC-Android/releases/tag/partage-v3.2.0) · [Archives](https://github.com/nabox31/Anime-SYNC-Android/releases)
+**[Télécharger Anime-SYNC 4.0.0 pour Android](https://github.com/nabox31/Anime-SYNC-Android/releases/download/partage-v4.0.0/Anime-SYNC-Partage-4.0.0.apk)** · [Dernière version](https://github.com/nabox31/Anime-SYNC-Android/releases/latest) · [Archives](https://github.com/nabox31/Anime-SYNC-Android/releases)
+
+La version 4.0.0 réunit le suivi des animés et le lecteur de chapitres. Dans **Espace → Réglages → Versions et notifications**, touche **Vérifier maintenant** ou active les alertes pour les prochaines versions.
+
+- **Depuis la bêta 5**, ouvre l’APK pour mettre à jour l’application sur place.
+- **Depuis Atelier 3.2.0**, garde Atelier installé et exporte ta collection via **Espace → Bilan → Exporter ma collection en JSON**. Installe l’APK ci-dessus puis choisis **Espace → Bilan → Importer une sauvegarde JSON** dans Anime-SYNC. L’export comprend la collection, le journal et le carnet. Reconnecte tes comptes dans les réglages.
 
 <p>
   <img src="docs/atelier-accueil-300.png" alt="Accueil, titre à la une et tendances" width="24%">

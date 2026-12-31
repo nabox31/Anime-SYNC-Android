@@ -21,6 +21,8 @@ final class EpisodePlayer {
     private final SharedPreferences positions;
     final PlayerView view;
     private ExoPlayer current;
+    private final DiscordActivity activity=new DiscordActivity();
+    final WatchPresence presence=new WatchPresence();
     private String key="";
     private long position;
     private boolean ready,ended,rendered;
@@ -77,6 +79,9 @@ final class EpisodePlayer {
         if(current==null)return;
         int height=host.settings.getInt("videoHeight",0);
         current.setTrackSelectionParameters(current.getTrackSelectionParameters().buildUpon()
+            .setPreferredAudioLanguage("vf".equals(host.settings.getString(VoirScreen.LANGUAGE,"vostfr"))?"fr":"ja")
+            .setPreferredTextLanguage("fr")
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT,"vf".equals(host.settings.getString(VoirScreen.LANGUAGE,"vostfr")))
             .setMaxVideoSize(Integer.MAX_VALUE,height>0?height:Integer.MAX_VALUE).build());
     }
 
@@ -127,13 +132,22 @@ final class EpisodePlayer {
                     host.playingAgain();
                     if(rendered)viewed.start(player.getCurrentPosition());
                 } else viewed.stop(player.getCurrentPosition());
+                if(playing && !host.settings.getBoolean("privatePlayback",false))activity.play(host,host.presenceTitle(),host.presenceEpisode());
+                else if(!player.getPlayWhenReady() || player.getPlaybackState()!=Player.STATE_BUFFERING)activity.stop();
+                if(playing && host.settings.getBoolean("discordPresence",false) && !host.settings.getBoolean("privatePlayback",false))
+                    presence.start(host.presenceTitle(),host.presenceEpisode());
+                else presence.stop();
                 view.setKeepScreenOn(playing);
                 view.removeCallbacks(checkpoint);
                 if(playing)view.postDelayed(checkpoint,10000);
                 else remember();
             }
+            @Override public void onPlayWhenReadyChanged(boolean playWhenReady,int reason) {
+                if(current==player && !playWhenReady)activity.stop();
+            }
             @Override public void onPlaybackStateChanged(int state) {
                 if(current!=player)return;
+                if(state==Player.STATE_ENDED || state==Player.STATE_IDLE)activity.stop();
                 if(state==Player.STATE_READY) {
                     ready=true;
                     ended=false;
@@ -193,6 +207,8 @@ final class EpisodePlayer {
     }
 
     void stop() {
+        activity.stop();
+        presence.stop();
         if(current==null)return;
         remember();
         ExoPlayer player=current;

@@ -24,7 +24,7 @@ final class Updates {
         try{return data.isEmpty()?null:ReleaseInfo.parse(data);}
         catch(Exception invalid){return null;}
     }
-    static boolean automatic(Context c){return prefs(c).getBoolean("auto",true);}
+    static boolean automatic(Context c){return prefs(c).getBoolean("auto",false);}
     static boolean permitted(Context c) {
         NotificationManager m=c.getSystemService(NotificationManager.class);
         NotificationChannel channel=m.getNotificationChannel(CHANNEL);
