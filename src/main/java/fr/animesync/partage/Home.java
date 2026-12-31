@@ -326,7 +326,7 @@ public class Home extends StudioScreen {
                 catch(ActivityNotFoundException e){toast("Navigateur indisponible.");}
             });
             gap(account,8);
-            text(account,"2. Configure le retour vers Atelier",18,ui.ink);
+            text(account,"2. Configure le retour vers Anime-SYNC",18,ui.ink);
             text(account,"Colle cette adresse dans « App Redirect URL » et enregistre le formulaire.",15,ui.muted);
             text(account,Mal.REDIRECT,14,ui.ink).setTextIsSelectable(true);
             button(account,"Copier l’adresse de retour",false,()->{
@@ -346,7 +346,9 @@ public class Home extends StudioScreen {
         }
         LinearLayout versions=card();
         text(versions,"Mises à jour",20,ui.ink);
-        text(versions,"4.0.0 · Bêta 5",15,ui.muted);
+        text(versions,"Anime-SYNC " + Updates.installed(this),15,ui.muted);
+        button(versions,"Versions et notifications",true,
+            ()->startActivity(new Intent(this,UpdateScreen.class)));
         LinearLayout prefs=card();
         text(prefs,"Affichage",21,ui.ink);
         toggle(prefs,"Grille compacte","compact");
