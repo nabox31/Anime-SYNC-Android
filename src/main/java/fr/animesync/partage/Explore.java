@@ -115,34 +115,17 @@ public class Explore extends StudioScreen {
     private void readingShelf() {
         LinearLayout form=column();
         form.setPadding(dp(20),dp(10),dp(20),dp(12));
+        button(form,"Parcourir les webcomics · Anime-Sama",true,
+            ()->startActivity(new Intent(this,ScanLibrary.class)));
         readingSection(form,"Light novels · ActuaLitté",new String[][]{
             {"Re:Zero", "Tappei Nagatsuki", "Tome 1 · Lire un extrait", "https://actualitte.com/livres/61001/extraits/re-zero-re-vivre-dans-un-autre-monde-a-partir-de-zero-tome-1-tappei-nagatsuki-shinichirou-otsuka-9782373020304"},
             {"Re:Zero", "Tappei Nagatsuki", "Tome 2 · Voir la fiche", "https://actualitte.com/livres/61002/extraits/re-zero-re-vivre-dans-un-autre-monde-a-partir-de-zero-tome-2-tappei-nagatsuki-shinichirou-otsuka-9782373020311"},
             {"Spice & Wolf", "Isuna Hasekura", "Lire un extrait", "https://actualitte.com/livres/812546/extraits/spice-wolf-isuna-hasekura-ayakura-jyuu-9782373021325"}
         });
-        readingSection(form,"Manhwa · WEBTOON",new String[][]{
-            {"Tower of God", "SIU", "Choisir un épisode", "https://www.webtoons.com/fr/fantasy/tower-of-god/list?sort=oldest&title_no=1832"},
-            {"Lecteur omniscient", "Sleepy-C · UMI · sing N song", "Choisir un épisode", "https://www.webtoons.com/fr/fantasy/omniscient-reader/list?title_no=2175"},
-            {"Eleceed", "Jeho Son · ZHENA", "Choisir un épisode", "https://www.webtoons.com/fr/fantasy/eleceed/list?title_no=2861"}
-        });
-        button(form,"Lecteur omniscient · Chapitres VF",true,this::openScans);
         ScrollView scroll=new ScrollView(this);
         scroll.addView(form);
         new AlertDialog.Builder(this).setTitle("Lectures françaises").setView(scroll)
             .setNegativeButton("Fermer",null).show();
-    }
-
-    private void openScans() {
-        android.webkit.WebView view=new android.webkit.WebView(this);
-        view.getSettings().setJavaScriptEnabled(true);
-        view.getSettings().setDomStorageEnabled(true);
-        view.getSettings().setAllowFileAccess(false);
-        view.getSettings().setAllowContentAccess(false);
-        AlertDialog dialog=new AlertDialog.Builder(this).setView(view)
-            .setNegativeButton("Fermer",null).create();
-        dialog.setOnDismissListener(d->{view.stopLoading();view.destroy();});
-        dialog.show();
-        view.loadUrl("file:///android_asset/Lecteur-omniscient-VF.html");
     }
 
     private void readingSection(LinearLayout form,String heading,String[][] titles) {
