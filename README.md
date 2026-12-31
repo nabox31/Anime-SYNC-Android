@@ -2,7 +2,9 @@
 
 Une bibliothèque Android pour découvrir des animés, regarder et suivre ses épisodes et organiser sa semaine. Toute la collection locale fonctionne sans compte.
 
-**[Télécharger Anime-SYNC 4.1.0 pour Android](https://github.com/nabox31/Anime-SYNC-Android/releases/download/partage-v4.1.0/Anime-SYNC-Partage-4.1.0.apk)** · [Notes de version et sources](https://github.com/nabox31/Anime-SYNC-Android/releases/tag/partage-v4.1.0) · [Archives](https://github.com/nabox31/Anime-SYNC-Android/releases)
+**[Télécharger Anime-SYNC 4.1.1 pour Android](https://github.com/nabox31/Anime-SYNC-Android/releases/download/partage-v4.1.1/Anime-SYNC-Partage-4.1.1.apk)** · [Notes de version et sources](https://github.com/nabox31/Anime-SYNC-Android/releases/tag/partage-v4.1.1) · [Archives](https://github.com/nabox31/Anime-SYNC-Android/releases)
+
+En 4.1.1, le catalogue retrouve aussi les films sous leurs titres alternatifs. Cherche **A Silent Voice**, **Silent Voice** ou **Koe no Katachi** pour ouvrir sa fiche. Les fiches AniList restent consultables quand Voiranime ne renvoie aucun résultat, selon les données disponibles en ligne ou sur le téléphone. Depuis la 4.1.0, l’APK met directement Anime-SYNC à jour.
 
 La 4.1.0 réunit animés et manhwas dans le même catalogue et ajoute quatre décors illustrés. Elle s’affiche sous le nom **Anime-SYNC**.
 
