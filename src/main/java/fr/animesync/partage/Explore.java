@@ -115,32 +115,7 @@ public class Explore extends StudioScreen {
     }
 
     private void readingShelf() {
-        LinearLayout form=column();
-        form.setPadding(dp(20),dp(10),dp(20),dp(12));
-        button(form,"Parcourir les webcomics · Anime-Sama",true,
-            ()->startActivity(new Intent(this,ScanLibrary.class)));
-        readingSection(form,"Light novels · ActuaLitté",new String[][]{
-            {"Re:Zero", "Tappei Nagatsuki", "Tome 1 · Lire un extrait", "https://actualitte.com/livres/61001/extraits/re-zero-re-vivre-dans-un-autre-monde-a-partir-de-zero-tome-1-tappei-nagatsuki-shinichirou-otsuka-9782373020304"},
-            {"Re:Zero", "Tappei Nagatsuki", "Tome 2 · Voir la fiche", "https://actualitte.com/livres/61002/extraits/re-zero-re-vivre-dans-un-autre-monde-a-partir-de-zero-tome-2-tappei-nagatsuki-shinichirou-otsuka-9782373020311"},
-            {"Spice & Wolf", "Isuna Hasekura", "Lire un extrait", "https://actualitte.com/livres/812546/extraits/spice-wolf-isuna-hasekura-ayakura-jyuu-9782373021325"}
-        });
-        ScrollView scroll=new ScrollView(this);
-        scroll.addView(form);
-        new AlertDialog.Builder(this).setTitle("Lectures françaises").setView(scroll)
-            .setNegativeButton("Fermer",null).show();
-    }
-
-    private void readingSection(LinearLayout form,String heading,String[][] titles) {
-        section(form,heading);
-        for(String[] item:titles){
-            text(form,item[0],19,ui.ink);
-            text(form,item[1],14,ui.muted);
-            button(form,item[2],false,()->{
-                try {startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(item[3])));}
-                catch(ActivityNotFoundException e){toast("Aucun navigateur disponible.");}
-            });
-            gap(form,10);
-        }
+        startActivity(new Intent(this,ScanLibrary.class));
     }
 
     private boolean home() {
