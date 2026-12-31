@@ -58,7 +58,7 @@ public class Explore extends StudioScreen {
         word.setAutoSizeTextTypeUniformWithConfiguration(15,22,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         expand(word);
 
-        if (!getIntent().hasExtra("attach")) chip(bar,"Lire",false,this::readingShelf);
+
         icon(bar,R.drawable.ic_filters,"Filtres avancés",()->{searchBar.hideKeyboard();filter.dialog(this,this::select,searchBar.value());});
         if(!getIntent().hasExtra("attach"))icon(bar,R.drawable.ic_add,"Ajouter un épisode",
             ()->startActivity(new Intent(this,ImportScreen.class)));
@@ -114,8 +114,9 @@ public class Explore extends StudioScreen {
         if ((target==AGENDA)!=(filter.mode==4) || (target==START && !home()))choose(target==AGENDA?4:0);
     }
 
-    private void readingShelf() {
-        startActivity(new Intent(this,ScanLibrary.class));
+    private void allManhwas() {
+        startActivity(new Intent(this,VoirScreen.class).putExtra("collection",ManhwaShelf.COLLECTION)
+            .putExtra("search",filter.mode==5?filter.term:""));
     }
 
     private boolean home() {
@@ -360,7 +361,7 @@ public class Explore extends StudioScreen {
             if(filter.mode==5 && filter.term.length()>=2 && !getIntent().hasExtra("attach")) {
                 String lookup=TitleSearch.lookup(filter.term);
                 if(!lookup.equalsIgnoreCase(filter.term))text(heading,"Recherche de « "+lookup+" »",14,ui.muted);
-                chip(heading,"Chercher aussi dans Regarder",false,()->{
+                chip(heading,"Ouvrir le catalogue",false,()->{
                     DiscoverFilter.remember(settings,filter.term);
                     searchBar.hideKeyboard();
                     startActivity(new Intent(this,VoirScreen.class).putExtra("search",filter.term));
@@ -486,6 +487,10 @@ public class Explore extends StudioScreen {
     }
 
     private void drawSearchResults() {
+        if(simpleSearch() && !getIntent().hasExtra("attach")){
+            ManhwaShelf.draw(this,feed,filter.term,false,0,null,this::allManhwas);
+            if(items.length()>0)section(feed,"Animés");
+        }
         for(int i=0;i<items.length();i++) {
             JSONObject media=items.optJSONObject(i);
             if(media==null)continue;
@@ -528,7 +533,7 @@ public class Explore extends StudioScreen {
             text(footer,message,14,ui.muted);
             if(current==0 || more)button(footer,"Réessayer",false,()->request(current+1));
         } else if (!loading) {
-            if (items.length()==0) text(footer,filter.mode==4?"Aucune diffusion sur cette période.":simpleSearch()?"Aucun titre trouvé. Essaie un mot du titre ou son nom japonais.":"Aucun résultat avec ces filtres.",16,ui.muted);
+            if (items.length()==0) text(footer,filter.mode==4?"Aucune diffusion sur cette période.":simpleSearch()?"Aucun animé trouvé. Essaie son titre japonais.":"Aucun résultat avec ces filtres.",16,ui.muted);
             if (more) button(footer,"Afficher la suite",false,()->request(current+1));
         }
         gap(footer,12);
@@ -541,6 +546,8 @@ public class Explore extends StudioScreen {
             feed.addView(holder);
             feature(holder,taste.featured);
         }
+        if(!getIntent().hasExtra("attach"))
+            ManhwaShelf.draw(this,feed,"",false,0,null,this::allManhwas);
         if(!taste.suggestions.isEmpty()) {
             section(feed,"Pour toi");
             gap(feed,6);

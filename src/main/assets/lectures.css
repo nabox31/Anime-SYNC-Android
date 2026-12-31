@@ -91,3 +91,13 @@ summary { color: var(--ink); cursor: pointer; padding: 8px 0 }
 .poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: transparent }
 .feature .poster { flex: 0 0 32%; max-width: 154px; border-radius: 0; aspect-ratio: 4/5 }
 .feature .poster img { width: 100%; max-width: none }
+
+.mast { background: linear-gradient(90deg, #121018d9, #12101825 65%, #121018a6), url('/decor.webp') center / cover; min-height: 76px; padding: 14px; border-radius: 0 0 12px 12px; color: #fff }
+.mast span { color: #fff; text-shadow: 0 1px 3px #111 }
+:root[data-theme=sakura] { --accent: #ffbed7; --paper: #211520; --panel: #33212f }
+:root[data-theme=ocean] { --accent: #86dfd6; --paper: #0c212a; --panel: #16323c }
+:root[data-theme=ambre] { --accent: #ffcb82; --paper: #241d16; --panel: #36291d }
+:root.day { color-scheme: light; --paper: #faf6f0; --panel: #f0e9e2; --ink: #282329; --soft: #595256; --line: #c6bdb7; --accent: #933735 }
+:root.day .primary { color: white }
+:root.day .reading { background: #131316 }
+:root.day .read-foot { color: #ded8d2 }

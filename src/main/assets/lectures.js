@@ -1,4 +1,8 @@
 'use strict';
+const params = new URLSearchParams(location.search);
+const entrySlug = params.get('entry');
+document.documentElement.dataset.theme = params.get('theme') || 'original';
+document.documentElement.classList.toggle('day', params.get('light') === '1');
 const app = document.querySelector('#app');
 const titles = new Map(catalogue.map(row => [row[0], row]));
 const novels = [["Re:Zero", "Tappei Nagatsuki", "Tome 1 · Lire un extrait", "https://actualitte.com/livres/61001/extraits/re-zero-re-vivre-dans-un-autre-monde-a-partir-de-zero-tome-1-tappei-nagatsuki-shinichirou-otsuka-9782373020304"], ["Re:Zero", "Tappei Nagatsuki", "Tome 2 · Voir la fiche", "https://actualitte.com/livres/61002/extraits/re-zero-re-vivre-dans-un-autre-monde-a-partir-de-zero-tome-2-tappei-nagatsuki-shinichirou-otsuka-9782373020311"], ["Spice & Wolf", "Isuna Hasekura", "Lire un extrait", "https://actualitte.com/livres/812546/extraits/spice-wolf-isuna-hasekura-ayakura-jyuu-9782373021325"]].map(([name, author, volume, url]) => ({ name, author, volume, url }));
@@ -46,6 +50,7 @@ function go(parts) { location.hash = parts.map(encodeURIComponent).join('/') }
 function goBack() {
   const parts = location.hash.slice(1).split('/').map(decodeURIComponent);
   if (!titles.has(parts[0])) return false;
+  if (!parts[2] && entrySlug === parts[0]) return false;
   go(parts[2] ? parts.slice(0, 2) : []);
   return true;
 }
@@ -162,7 +167,7 @@ function loading(text){const e=node('p','muted',text);e.setAttribute('role','sta
 function fail(area){area.replaceChildren(node('p','empty','Source indisponible. Vérifie ta connexion puis réessaie.'),btn('Réessayer',route))}
 async function detail(slug,requested,id,myEpoch){
  const title=titles.get(slug)[1],base='/fiche?s='+slug;
- if(!id){app.append(mast(),btn('‹ Bibliothèque',()=>go([]),'back'));const hero=node('div','hero'),label=node('div');hero.append(cover(slug,'cover'),label);
+ if(!id){app.append(mast(),btn(entrySlug===slug?'‹ Catalogue':'‹ Bibliothèque',()=>{if(entrySlug===slug)location.assign('/catalogue');else go([])},'back'));const hero=node('div','hero'),label=node('div');hero.append(cover(slug,'cover'),label);
  label.append(node('small','','Anime-Sama'),node('h1','',title));const star=btn('',()=>{if(favorites.has(slug))favorites.delete(slug);else favorites.add(slug);put('stars',[...favorites]);star.textContent=favorites.has(slug)?'★ En favoris':'☆ Favori'});star.textContent=favorites.has(slug)?'★ En favoris':'☆ Favori';label.append(star);app.append(hero)}
  const pending=loading('Chargement de la fiche…');
  try{

@@ -24,7 +24,9 @@ public final class VoirScreen extends StudioScreen {
     private final Runnable search=()->lookup(0);
     private Call pending;
     private ScrollView scroll;
-    private LinearLayout searchBar,body,section,navigation;
+    private LinearLayout searchBar,body,section,navigation,catalogueHeader;
+    private String format="Tout";
+    private int comicPage;
     private EditText field;
     private TextView heading;
     private int pageNumber,requestedSeason,requestedNumber,gridPosition;
@@ -55,21 +57,21 @@ public final class VoirScreen extends StudioScreen {
         matching=!queries.isEmpty() && state==null;
         direct=matching && intent.getBooleanExtra("auto",false);
         pageNumber=state==null?1:state.getInt("page",1);
+        format=state!=null?state.getString("format","Tout"):
+            ManhwaShelf.COLLECTION.equals(intent.getStringExtra("collection"))?"Manhwas":"Tout";
+        comicPage=state==null?0:state.getInt("comicPage");
         LinearLayout bar=line(page);
         icon(bar,R.drawable.ic_back,"Retour",this::back);
         heading=text(bar,getString(R.string.watch_title),24,ui.ink);
         fit(heading,15,24);
         expand(heading);
-        TextView source=text(bar,"Voiranime",12,ui.accent);
-        source.setPadding(dp(10),dp(5),dp(10),dp(5));
-        source.setBackground(panel(ui.surface,10));
         gap(page,7);
         searchBar=line(page);
         String searchTerm=intent.getStringExtra("search");
         if(searchTerm==null)searchTerm="";
         if(searchTerm.length()>150)searchTerm=searchTerm.substring(0,150);
         String term=state==null?(matching?queries.get(0):searchTerm):state.getString("query","");
-        field=field(searchBar,"Rechercher un animé",term,765,InputType.TYPE_CLASS_TEXT);
+        field=field(searchBar,"Animé ou manhwa…",term,765,InputType.TYPE_CLASS_TEXT);
         field.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(150)});
         field.setSaveEnabled(false);
@@ -94,7 +96,11 @@ public final class VoirScreen extends StudioScreen {
         page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         body=column();
         scroll.setVerticalScrollBarEnabled(false);
-        scroll.addView(body);
+        LinearLayout catalogue=column();
+        scroll.addView(catalogue);
+        catalogueHeader=column();
+        catalogue.addView(catalogueHeader);
+        catalogue.addView(body);
         navigation=dock(WATCH,()->{
             if(field.length()>0)field.setText("");
             else scroll.smoothScrollTo(0,0);
@@ -104,7 +110,38 @@ public final class VoirScreen extends StudioScreen {
             restoredPart=state.getString("part","");
             language=state.getString("language",language);
             show(new Card(state.getString("slug"),state.getString("name"),state.getString("cover"),""));
-        } else lookup(0);
+        } else {
+            drawCatalogue();
+            if(!"Manhwas".equals(format))lookup(0);
+        }
+    }
+
+    private void drawCatalogue() {
+        catalogueHeader.removeAllViews();
+        if(selected!=null || matching)return;
+        String query=field.getText().toString().trim();
+        if(query.isEmpty())ui.chapter(catalogueHeader,"Animés et manhwas",84);
+        LinearLayout filters=rail(catalogueHeader);
+        for(String choice:new String[]{"Tout","Animés","Manhwas"})
+            chip(filters,choice,format.equals(choice),()->setFormat(choice));
+        if(!"Animés".equals(format)){
+            boolean full="Manhwas".equals(format);
+            ManhwaShelf.draw(this,catalogueHeader,query,full,comicPage,n->{
+                comicPage=n;
+                drawCatalogue();
+                scroll.scrollTo(0,0);
+            },()->setFormat("Manhwas"));
+            if(full)chip(catalogueHeader,"Favoris, reprises et light novels",false,
+                ()->startActivity(new Intent(this,ScanLibrary.class)));
+        }
+    }
+
+    private void setFormat(String next) {
+        if(format.equals(next))return;
+        format=next;
+        hideKeyboard();
+        manualSearch(0);
+        scroll.scrollTo(0,0);
     }
 
     private void hideKeyboard() {
@@ -127,6 +164,9 @@ public final class VoirScreen extends StudioScreen {
         pageNumber=1;
         gridPosition=0;
         body.removeAllViews();
+        comicPage=0;
+        drawCatalogue();
+        if("Manhwas".equals(format))return;
         if(field.getText().toString().trim().length()==1) {
             text(body,"Encore une lettre pour lancer la recherche.",15,ui.muted);
         } else handler.postDelayed(search,delay);
@@ -201,6 +241,7 @@ public final class VoirScreen extends StudioScreen {
     private void drawResults() {
         body.removeAllViews();
         boolean browse=field.getText().toString().trim().isEmpty();
+        if(catalogueHeader.getChildCount()==0)drawCatalogue();
         if(results.cards.isEmpty()) {
             text(body,browse?"Le catalogue n’est pas disponible.":"Aucun titre trouvé. Essaie un titre plus court ou en anglais.",16,ui.muted);
             if(!browse)button(body,"Chercher dans les fiches animés",true,()->startActivity(
@@ -211,7 +252,7 @@ public final class VoirScreen extends StudioScreen {
             return;
         }
         LinearLayout row=line(body);
-        expand(text(row,browse?"Catalogue":"Résultats",22,ui.ink));
+        expand(text(row,browse?"Animés":"Animés trouvés",22,ui.ink));
         if(browse)text(row,"PAGE  "+pageNumber,12,ui.accent);
         else chip(row,"Tout voir",false,()->field.setText(""));
         gap(body,6);
@@ -266,6 +307,7 @@ public final class VoirScreen extends StudioScreen {
     private void show(Card card) {
         posters.reset();
         selected=card;
+        catalogueHeader.setVisibility(View.GONE);
         hideKeyboard();
         searchBar.setVisibility(View.GONE);
         navigation.setVisibility(View.GONE);
@@ -332,6 +374,7 @@ public final class VoirScreen extends StudioScreen {
             lp.setMargins(dp(12),dp(4),0,0);
             hero.addView(add,lp);
         }
+        ManhwaShelf.related(this,body,selected.title);
         if(!series.summary.isEmpty()) {
             gap(body,5);
             boolean hidden=settings.getBoolean("spoilers",false);
@@ -564,6 +607,8 @@ public final class VoirScreen extends StudioScreen {
         cache.clear();
         episodes.clear();
         heading.setText(R.string.watch_title);
+        catalogueHeader.setVisibility(View.VISIBLE);
+        drawCatalogue();
         searchBar.setVisibility(View.VISIBLE);
         navigation.setVisibility(View.VISIBLE);
         if(results==null)lookup(0);else drawResults();
@@ -587,6 +632,8 @@ public final class VoirScreen extends StudioScreen {
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
+        state.putString("format",format);
+        state.putInt("comicPage",comicPage);
         state.putString("query",field.getText().toString());
         state.putInt("page",pageNumber);
         if(selected!=null) {
