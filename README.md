@@ -18,6 +18,12 @@ La version 4.0.0 réunit le suivi des animés et le lecteur de chapitres. Dans *
 
 *Atelier 3.0.0 sur émulateur Android 8. Le dernier écran montre une collection de démonstration en thème clair. Les images du catalogue sont mises en cache. La fiche des épisodes utilise une page de test enregistrée. Les titres, les langues et les épisodes disponibles évoluent.*
 
+## Catalogue sur la branche principale
+
+Depuis **Accueil** ou **Catalogue**, une recherche par titre retrouve les animés et les manhwas. Les filtres **Tout**, **Animés** et **Manhwas** sont disponibles dans **Catalogue**. Une affiche de manhwa ouvre sa fiche de chapitres. Sur une fiche d’animé, **Lire le manhwa** apparaît lorsqu’un seul titre du catalogue correspond exactement à un de ses noms. Les favoris de lecture, les reprises et les light novels sont accessibles depuis le filtre **Manhwas**.
+
+Dans **Espace → Réglages → Thème**, chaque aperçu montre l’illustration utilisée dans le catalogue et les lectures. Atelier représente une table de dessin, Sakura un pont sous les cerisiers, Océan une vague gravée et Ambre un observatoire.
+
 ## Bien démarrer
 
 | Onglet | Actions |
