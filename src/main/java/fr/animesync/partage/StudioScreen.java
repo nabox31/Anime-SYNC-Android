@@ -164,7 +164,7 @@ abstract class StudioScreen extends Activity {
     // One anchor activity holds the discovery and schedule state. Switching to
     // another top-level screen replaces the previous one in the back stack.
     static final int START=0,WATCH=1,AGENDA=2,LIBRARY=3,SPACE=4;
-    private static final String[] LABELS={"Accueil","Regarder","Agenda","Ma liste","Espace"};
+    private static final String[] LABELS={"Accueil","Catalogue","Agenda","Ma liste","Espace"};
     private static final int[] ICONS={R.drawable.ic_discover,R.drawable.ic_play,R.drawable.ic_agenda,
         R.drawable.ic_shelf,R.drawable.ic_user};
 
@@ -246,7 +246,10 @@ abstract class StudioScreen extends Activity {
         frame.setBackground(panel(Atelier.INK,21));
         frame.setClipToOutline(true);
         parent.addView(frame,-1,dp(height));
-        frame.addView(new NightSky(this),-1,-1);
+        ImageView scenery=new ImageView(this);
+        scenery.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        scenery.setImageResource(ui.palette.artwork());
+        frame.addView(scenery,-1,-1);
         for(String url:new String[]{image,banner}) {
             if(url==null || url.isEmpty() || "null".equals(url)) continue;
             ImageView art=new ImageView(this);

@@ -27,13 +27,13 @@ final class SearchBar {
         this.screen=screen;
         this.listener=listener;
         LinearLayout row=screen.line(screen.page);
-        input=screen.field(row,"Rechercher un animé…","",502,InputType.TYPE_CLASS_TEXT);
+        input=screen.field(row,screen.getIntent().hasExtra("attach")?"Rechercher un animé…":"Animé ou manhwa…","",502,InputType.TYPE_CLASS_TEXT);
         input.setSaveEnabled(false);
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT);
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(120)});
-        input.setContentDescription("Rechercher un animé par titre ou abréviation");
+        input.setContentDescription(screen.getIntent().hasExtra("attach")?"Rechercher un animé":"Rechercher un animé ou un manhwa");
         Drawable glass=screen.getDrawable(R.drawable.ic_search).mutate();
         glass.setTint(screen.ui.muted);
         glass.setBounds(0,0,screen.dp(19),screen.dp(19));

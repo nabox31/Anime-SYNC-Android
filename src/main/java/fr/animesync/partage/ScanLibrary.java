@@ -24,6 +24,8 @@ public final class ScanLibrary extends Activity {
     private WebView web;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        android.content.SharedPreferences prefs=getSharedPreferences("preferences",MODE_PRIVATE);
+        Atelier.Palette palette=Atelier.Palette.read(prefs);
         FrameLayout root=new FrameLayout(this);
         root.setBackgroundColor(0xff171819);
         root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;});
@@ -35,6 +37,8 @@ public final class ScanLibrary extends Activity {
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){
                 Uri u=r.getUrl();
+                if(r.isForMainFrame() && "https".equals(u.getScheme()) && LOCAL.equals(u.getHost())
+                    && "/catalogue".equals(u.getPath())){finish();return true;}
                 if(r.isForMainFrame() && r.hasGesture() && "https".equals(u.getScheme())
                     && "actualitte.com".equals(u.getEncodedAuthority()) && u.getPath()!=null
                     && u.getPath().startsWith("/livres/")){
@@ -49,6 +53,8 @@ public final class ScanLibrary extends Activity {
                 if(!LOCAL.equals(u.getHost()))return null;
                 try{
                     String path=u.getPath();
+                    if("/decor.webp".equals(path))
+                        return new WebResourceResponse("image/webp",null,getResources().openRawResource(palette.artwork()));
                     if("/manhwa.html".equals(path)||"/manhwa-index.js".equals(path)||"/lectures.js".equals(path)||"/lectures.css".equals(path)){
                         String type=path.endsWith(".js")?"application/javascript":path.endsWith(".css")?"text/css":"text/html";
                         return new WebResourceResponse(type,"UTF-8",getAssets().open(path.substring(1)));
@@ -63,7 +69,12 @@ public final class ScanLibrary extends Activity {
                 return json(new JSONObject());
             }
         });
-        web.loadUrl("https://"+LOCAL+"/manhwa.html");
+        Uri.Builder entry=Uri.parse("https://"+LOCAL+"/manhwa.html").buildUpon()
+            .appendQueryParameter("theme",palette.name().toLowerCase(Locale.ROOT))
+            .appendQueryParameter("light",prefs.getBoolean("night",true)?"0":"1");
+        String slug=getIntent().getStringExtra("slug");
+        if(slug!=null && slug.matches("[a-z0-9_-]+"))entry.appendQueryParameter("entry",slug).fragment(slug);
+        web.loadUrl(entry.build().toString());
     }
     private static WebResourceResponse json(JSONObject obj){
         return new WebResourceResponse("application/json","UTF-8",new ByteArrayInputStream(obj.toString().getBytes(StandardCharsets.UTF_8)));

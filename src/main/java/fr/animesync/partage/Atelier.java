@@ -13,14 +13,22 @@ final class Atelier {
     static final int INK=0xff16171f;
     static final int VERMILION=0xffca2047;
     enum Palette {
-        ORIGINAL("Atelier", "Studio · affiches et lignes nettes", 0xff0d0e14,0xff1b1c26,0xff252633,0xff30313d,0xffff627e,
+        ORIGINAL("Atelier", "Encrier, plumes et planches de manga", 0xff0d0e14,0xff1b1c26,0xff252633,0xff30313d,0xffff627e,
             0xfff6f6fa,0xffffffff,0xffebebf3,0xffe3e3ed,VERMILION,R.style.InkTheme,R.style.AtelierTheme),
-        SAKURA("Sakura", "Album · grands portraits et titres à empattements", 0xff211520,0xff31212f,0xff442d3d,0xff624252,0xffffa7cc,
+        SAKURA("Sakura", "Pont au crépuscule et cerisiers en fleurs", 0xff211520,0xff31212f,0xff442d3d,0xff624252,0xffffa7cc,
             0xfffff5f8,0xfffffbfd,0xfff6e1ea,0xffdfbfcd,0xff9d3463,R.style.SakuraNight,R.style.SakuraDay),
-        OCEAN("Océan", "Panorama · bandeaux larges et formes arrondies", 0xff091d26,0xff102f39,0xff17414b,0xff305865,0xff76e1d8,
+        OCEAN("Océan", "Vague gravée, écume et îles lointaines", 0xff091d26,0xff102f39,0xff17414b,0xff305865,0xff76e1d8,
             0xfff1faf9,0xffffffff,0xffdcefeb,0xffb5d7d2,0xff156863,R.style.OceanNight,R.style.OceanDay),
-        AMBRE("Ambre", "Index · liste compacte et caractères machine", 0xff201a14,0xff31271c,0xff443625,0xff62513d,0xffffcb80,
+        AMBRE("Ambre", "Observatoire et sphère armillaire", 0xff201a14,0xff31271c,0xff443625,0xff62513d,0xffffcb80,
             0xfffcf6ed,0xfffffcf7,0xfff4e5cf,0xffd8c6a9,0xff875413,R.style.AmbreNight,R.style.AmbreDay);
+        int artwork() {
+            switch(this) {
+                case SAKURA: return R.drawable.decor_sakura;
+                case OCEAN: return R.drawable.decor_ocean;
+                case AMBRE: return R.drawable.decor_ambre;
+                default: return R.drawable.decor_atelier;
+            }
+        }
         final String label,description;
         final int[] dark,light;
         final int primary,nightStyle,dayStyle;
@@ -110,7 +118,10 @@ final class Atelier {
         wrap.setBackground(stock(c,INK,16));
         wrap.setClipToOutline(true);
         parent.addView(wrap,new LinearLayout.LayoutParams(-1,dp(c,height)));
-        wrap.addView(new NightSky(c),-1,-1);
+        ImageView art=new ImageView(c);
+        art.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        art.setImageResource(palette.artwork());
+        wrap.addView(art,-1,-1);
         TextView heading=new TextView(c);
         heading.setText(title);
         heading.setTextSize(26);

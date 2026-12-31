@@ -272,11 +272,10 @@ public class Home extends StudioScreen {
             row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
             text(labels,palette.label+(palette==ui.palette?"  ✓":""),18,preview.ink);
             text(labels,palette.description,13,preview.muted);
-            for(int color:new int[]{preview.wash,preview.primary,preview.accent}) {
-                View dot=new View(this);
-                dot.setBackground(panel(color,12));
-                row.addView(dot,dp(16),dp(16));
-            }
+            ImageView landscape=new ImageView(this);
+            landscape.setImageResource(palette.artwork());
+            landscape.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            row.addView(landscape,dp(112),dp(58));
             row.setFocusable(true);
             row.setContentDescription(palette.label+", "+palette.description+(palette==ui.palette?", thème actif":""));
             row.setOnClickListener(v->{

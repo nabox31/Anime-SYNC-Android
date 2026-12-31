@@ -149,6 +149,9 @@ public class AnimeDetail extends StudioScreen {
         fit(launch,11,15);
         expand(launch);
         button(watch,getString(R.string.episodes_title),false,()->PlaybackScreen.choose(this,media,row));
+        JSONObject names=media.optJSONObject("title");
+        if(attach==null && names!=null)ManhwaShelf.related(this,progress,title(media),
+            names.optString("romaji",""),names.optString("english",""),names.optString("native",""));
         int malId=media.optInt("idMal",mal);
         if(malId>0)button(progress,"Ma fiche MyAnimeList",false,()->MalEditor.open(this,malId,title(media),this::tracking));
         JSONObject target=attach==null?null:data.seasons.get(attach);
