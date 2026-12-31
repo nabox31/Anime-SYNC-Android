@@ -1,6 +1,7 @@
 package fr.animesync.partage;
 
 import java.util.*;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -70,6 +71,32 @@ public class VoirCatalogueTest {
         assertEquals(Arrays.asList("Spring","Printemps","Haru"),VoirCatalogue.queries("Printemps",media));
         assertEquals(Arrays.asList("Spring","Haru"),VoirCatalogue.queries("Haru",media));
         assertTrue(VoirCatalogue.queries("",null).isEmpty());
+    }
+
+    @Test public void filmSearchTriesActualAlternativeNamesAndKeepsTheTypedNameFirst() throws Exception {
+        JSONObject film=new JSONObject().put("id",20954).put("isAdult",false)
+            .put("title",new JSONObject().put("english","A Silent Voice").put("romaji","Koe no Katachi").put("native","聲の形"))
+            .put("synonyms",new JSONArray().put("Silent Voice").put("The Shape of Voice").put("A SILENT VOICE!"));
+        JSONArray rows=new JSONArray().put(film);
+        for(String typed:Arrays.asList("A Silent Voice","Koe no Katachi","Silent Voice","聲の形")){
+            List<String> terms=VoirCatalogue.searchTerms(typed,rows);
+            assertEquals(typed,terms.get(0));
+            assertTrue(terms.contains("Koe no Katachi"));
+            assertTrue(terms.contains("A Silent Voice"));
+            assertEquals(5,terms.size());
+            Results originalOnly=VoirCatalogue.results(html(result("/koe-no-katachi/","Koe no Katachi")),1);
+            assertNotNull(originalOnly.exact(terms));
+        }
+        assertEquals(Collections.singletonList("silent"),VoirCatalogue.searchTerms("silent",rows));
+        JSONObject second=new JSONObject(film.toString()).put("id",123);
+        assertEquals(Collections.singletonList("Silent Voice"),VoirCatalogue.searchTerms("Silent Voice",rows.put(second)));
+    }
+
+    @Test public void catalogueLimitsUniqueAlternateRequestsAndSkipsMissingTitles() throws Exception {
+        JSONArray synonyms=new JSONArray().put(JSONObject.NULL).put(" ! ");
+        for(int i=1;i<=20;i++)synonyms.put("Nom "+i);
+        List<String> names=VoirCatalogue.queries("Origine",new JSONObject().put("synonyms",synonyms));
+        assertEquals(Arrays.asList("Origine","Nom 1","Nom 2","Nom 3","Nom 4","Nom 5"),names);
     }
 
     @Test public void onlyLinksForTheSelectedShowBecomeSeasons() {
