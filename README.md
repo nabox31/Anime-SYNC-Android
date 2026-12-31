@@ -2,12 +2,13 @@
 
 Une bibliothèque Android pour découvrir des animés, regarder et suivre ses épisodes et organiser sa semaine. Toute la collection locale fonctionne sans compte.
 
-**[Télécharger Anime-SYNC 4.0.0 pour Android](https://github.com/nabox31/Anime-SYNC-Android/releases/download/partage-v4.0.0/Anime-SYNC-Partage-4.0.0.apk)** · [Dernière version](https://github.com/nabox31/Anime-SYNC-Android/releases/latest) · [Archives](https://github.com/nabox31/Anime-SYNC-Android/releases)
+**[Télécharger Anime-SYNC 4.1.0 pour Android](https://github.com/nabox31/Anime-SYNC-Android/releases/download/partage-v4.1.0/Anime-SYNC-Partage-4.1.0.apk)** · [Notes de version et sources](https://github.com/nabox31/Anime-SYNC-Android/releases/tag/partage-v4.1.0) · [Archives](https://github.com/nabox31/Anime-SYNC-Android/releases)
 
-La version 4.0.0 réunit le suivi des animés et le lecteur de chapitres. Dans **Espace → Réglages → Versions et notifications**, touche **Vérifier maintenant** ou active les alertes pour les prochaines versions.
+La 4.1.0 réunit animés et manhwas dans le même catalogue et ajoute quatre décors illustrés. Elle s’affiche sous le nom **Anime-SYNC**.
 
-- **Depuis la bêta 5**, ouvre l’APK pour mettre à jour l’application sur place.
-- **Depuis Atelier 3.2.0**, garde Atelier installé et exporte ta collection via **Espace → Bilan → Exporter ma collection en JSON**. Installe l’APK ci-dessus puis choisis **Espace → Bilan → Importer une sauvegarde JSON** dans Anime-SYNC. L’export comprend la collection, le journal et le carnet. Reconnecte tes comptes dans les réglages.
+- **Depuis Anime-SYNC Aperçu Catalogue**, ouvre l’APK 4.1.0 sur ton téléphone. Android met l’aperçu à jour et conserve ses données.
+- **Depuis Anime-SYNC 4.0.0, les bêtas Lectures ou Atelier**, télécharge l’APK depuis cette page. La 4.1 s’installe à côté de l’ancienne édition. Pour transférer ta collection, ouvre **Espace → Bilan → Exporter ma collection en JSON** dans l’ancienne application, puis **Importer une sauvegarde JSON** dans la nouvelle. L’export comprend la collection, le journal et le carnet. Les comptes sont à reconnecter et la progression du lecteur de manhwas reste dans l’ancienne édition.
+- **Première installation**, ouvre l’APK puis confirme l’installation dans Android.
 
 <p>
   <img src="docs/atelier-accueil-300.png" alt="Accueil, titre à la une et tendances" width="24%">
@@ -18,7 +19,7 @@ La version 4.0.0 réunit le suivi des animés et le lecteur de chapitres. Dans *
 
 *Atelier 3.0.0 sur émulateur Android 8. Le dernier écran montre une collection de démonstration en thème clair. Les images du catalogue sont mises en cache. La fiche des épisodes utilise une page de test enregistrée. Les titres, les langues et les épisodes disponibles évoluent.*
 
-## Catalogue sur la branche principale
+## Catalogue de la 4.1
 
 Depuis **Accueil** ou **Catalogue**, une recherche par titre retrouve les animés et les manhwas. Les filtres **Tout**, **Animés** et **Manhwas** sont disponibles dans **Catalogue**. Une affiche de manhwa ouvre sa fiche de chapitres. Sur une fiche d’animé, **Lire le manhwa** apparaît lorsqu’un seul titre du catalogue correspond exactement à un de ses noms. Les favoris de lecture, les reprises et les light novels sont accessibles depuis le filtre **Manhwas**.
 
@@ -29,7 +30,7 @@ Dans **Espace → Réglages → Thème**, chaque aperçu montre l’illustration
 | Onglet | Actions |
 | --- | --- |
 | **Accueil** | Reprends une vidéo, ouvre la suite d’une série ou fais glisser la sélection à la une. Saisis un titre dans la barre de recherche pour ouvrir sa fiche et **+** pour ajouter un épisode. |
-| **Regarder** | Parcours le catalogue vidéo. Choisis la saison, la langue et le numéro de l’épisode. |
+| **Catalogue** | Parcours les animés et les manhwas. Choisis la saison, la langue et le numéro de l’épisode. |
 | **Agenda** | Consulte les prochaines diffusions sur sept jours ou choisis un jour. **Ma liste** limite le calendrier aux séries associées à une fiche. |
 | **Ma liste** | Retrouve tes saisons, combine les filtres et prépare une séance avec **Ce soir**. |
 | **Espace** | Suis ton objectif hebdomadaire, consulte le journal, ouvre les réglages ou change de thème avec le soleil ou la lune. |
