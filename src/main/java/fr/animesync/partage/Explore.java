@@ -58,6 +58,7 @@ public class Explore extends StudioScreen {
         word.setAutoSizeTextTypeUniformWithConfiguration(15,22,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         expand(word);
 
+        if (!getIntent().hasExtra("attach")) chip(bar,"Lire",false,this::readingShelf);
         icon(bar,R.drawable.ic_filters,"Filtres avancés",()->{searchBar.hideKeyboard();filter.dialog(this,this::select,searchBar.value());});
         if(!getIntent().hasExtra("attach"))icon(bar,R.drawable.ic_add,"Ajouter un épisode",
             ()->startActivity(new Intent(this,ImportScreen.class)));
@@ -109,6 +110,38 @@ public class Explore extends StudioScreen {
         setIntent(request);
         int target=request.getIntExtra("tab",START);
         if ((target==AGENDA)!=(filter.mode==4) || (target==START && !home()))choose(target==AGENDA?4:0);
+    }
+
+    private void readingShelf() {
+        LinearLayout form=column();
+        form.setPadding(dp(20),dp(10),dp(20),dp(12));
+        readingSection(form,"Light novels · ActuaLitté",new String[][]{
+            {"Re:Zero", "Tappei Nagatsuki", "Tome 1 · Lire un extrait", "https://actualitte.com/livres/61001/extraits/re-zero-re-vivre-dans-un-autre-monde-a-partir-de-zero-tome-1-tappei-nagatsuki-shinichirou-otsuka-9782373020304"},
+            {"Re:Zero", "Tappei Nagatsuki", "Tome 2 · Voir la fiche", "https://actualitte.com/livres/61002/extraits/re-zero-re-vivre-dans-un-autre-monde-a-partir-de-zero-tome-2-tappei-nagatsuki-shinichirou-otsuka-9782373020311"},
+            {"Spice & Wolf", "Isuna Hasekura", "Lire un extrait", "https://actualitte.com/livres/812546/extraits/spice-wolf-isuna-hasekura-ayakura-jyuu-9782373021325"}
+        });
+        readingSection(form,"Manhwa · WEBTOON",new String[][]{
+            {"Tower of God", "SIU", "Choisir un épisode", "https://www.webtoons.com/fr/fantasy/tower-of-god/list?sort=oldest&title_no=1832"},
+            {"Lecteur omniscient", "Sleepy-C · UMI · sing N song", "Choisir un épisode", "https://www.webtoons.com/fr/fantasy/omniscient-reader/list?title_no=2175"},
+            {"Eleceed", "Jeho Son · ZHENA", "Choisir un épisode", "https://www.webtoons.com/fr/fantasy/eleceed/list?title_no=2861"}
+        });
+        ScrollView scroll=new ScrollView(this);
+        scroll.addView(form);
+        new AlertDialog.Builder(this).setTitle("Lectures françaises").setView(scroll)
+            .setNegativeButton("Fermer",null).show();
+    }
+
+    private void readingSection(LinearLayout form,String heading,String[][] titles) {
+        section(form,heading);
+        for(String[] item:titles){
+            text(form,item[0],19,ui.ink);
+            text(form,item[1],14,ui.muted);
+            button(form,item[2],false,()->{
+                try {startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(item[3])));}
+                catch(ActivityNotFoundException e){toast("Aucun navigateur disponible.");}
+            });
+            gap(form,10);
+        }
     }
 
     private boolean home() {
