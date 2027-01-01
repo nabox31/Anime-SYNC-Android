@@ -135,6 +135,9 @@ public final class VoirScreen extends StudioScreen {
         LinearLayout filters=rail(catalogueHeader);
         for(String choice:new String[]{"Tout","Animés","Manhwas"})
             chip(filters,choice,format.equals(choice),()->setFormat(choice));
+        if(!"Manhwas".equals(format))
+            chip(filters,"FRAnime",false,()->startActivity(new Intent(this,SiteScreen.class)
+                .putExtra("url",Sites.franimeSearch(query)).putExtra("title",query)));
         if(!"Animés".equals(format)){
             boolean full="Manhwas".equals(format);
             ManhwaShelf.draw(this,catalogueHeader,query,full,comicPage,n->{

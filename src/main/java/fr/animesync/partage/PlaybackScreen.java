@@ -255,6 +255,7 @@ public final class PlaybackScreen extends StudioScreen {
         LinearLayout search=rail(box);
         chip(search,"Catalogue Voiranime",false,()->startActivity(new Intent(this,VoirScreen.class)));
         chip(search,"Anime-Sama",false,()->site("https://anime-sama.tv/"));
+        chip(search,"FRAnime",false,()->site(Sites.franimeTitle(media==null?0:media.optInt("id"),name)));
         gap(content,20);
         if(getIntent().getData()!=null)return;
         String pinned=settings.getString(savedSeason(),"");
@@ -634,7 +635,7 @@ public final class PlaybackScreen extends StudioScreen {
     private void site(String url) {
         player.pause();
         startActivityForResult(new Intent(this,SiteScreen.class).putExtra("url",url)
-            .putExtra("episode",number),SITE);
+            .putExtra("episode",number).putExtra("title",name),SITE);
     }
 
     private void chooseFile() {

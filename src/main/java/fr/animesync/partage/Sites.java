@@ -17,7 +17,25 @@ final class Sites {
         return VoiranimePage.domain(host(url)) || host(url).matches("(?:(?:www|v[0-9]+)\\.)?(?:voiranime\\.(?:com|tv|to)|voir-anime\\.to)");
     }
 
+    static boolean franime(String url) {
+        String domain=host(url);
+        return domain.equals("franime.fr") || domain.equals("www.franime.fr");
+    }
+
+    static String franimeSearch(String title) {
+        String query=title==null?"":title.trim();
+        okhttp3.HttpUrl.Builder url=okhttp3.HttpUrl.get("https://franime.fr/recherche").newBuilder();
+        if(!query.isEmpty())url.addQueryParameter("search",query);
+        return url.build().toString();
+    }
+
+    static String franimeTitle(int anilistId,String title) {
+        if(anilistId==20954)return "https://franime.fr/anime/koe-no-katachi";
+        return franimeSearch(title);
+    }
+
     static String name(String url) {
+        if(franime(url))return "FRAnime";
         if(sama(url))return "Anime-Sama";
         if(voir(url))return "Voiranime";
         return "";

@@ -21,11 +21,15 @@ public final class SiteScreen extends StudioScreen {
     private WebChromeClient.CustomViewCallback custom;
     private View video;
     private boolean error;
+    private boolean franime;
+    private String searchTitle;
     private int requestedReader=-1;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         address=VideoLinks.safe(getIntent().getStringExtra("url"));
+        franime=Sites.franime(address);
+        searchTitle=getIntent().getStringExtra("title");
         episode=getIntent().getIntExtra("episode",1);
         if(VoiranimePage.route(address)!=null)requestedReader=getIntent().getIntExtra("reader",-1);
         if(Sites.name(address).isEmpty() || episode<1 || episode>9999){finish();return;}
@@ -41,7 +45,8 @@ public final class SiteScreen extends StudioScreen {
             return;
         }
         LinearLayout row=toolbar(Sites.name(address));
-        chip(row,"Extraire",true,()->run("extract",0));
+        if(franime)chip(row,"Recherche",false,()->web.loadUrl(Sites.franimeSearch(searchTitle)));
+        else chip(row,"Extraire",true,()->run("extract",0));
         chip(row,"Site ↗",false,this::external);
         status=text(page,"Ouverture de "+Uri.parse(address).getHost()+"…",13,ui.muted);
         choices=rail(page);
@@ -74,6 +79,10 @@ public final class SiteScreen extends StudioScreen {
             }
             @Override public void onPageFinished(WebView v,String url) {
                 if(error || !allowed(url) || !allowed(v.getUrl()))return;
+                if(franime) {
+                    status.setText("Choisis la langue, l’épisode et le lecteur dans FRAnime.");
+                    return;
+                }
                 int token=revision;
                 v.postDelayed(()->{
                     if(token!=revision || isFinishing() || web==null || error)return;
@@ -104,6 +113,7 @@ public final class SiteScreen extends StudioScreen {
 
     private boolean allowed(String url) {
         String clean=VideoLinks.safe(url);
+        if(franime)return Sites.franime(clean);
         return !clean.isEmpty() && Uri.parse(address).getHost().equalsIgnoreCase(Uri.parse(clean).getHost());
     }
 
@@ -111,7 +121,8 @@ public final class SiteScreen extends StudioScreen {
         error=true;
         status.setText(R.string.page_offline);
         choices.removeAllViews();
-        chip(choices,"Réessayer",false,()->web.loadUrl(address));
+        String current=allowed(web.getUrl())?web.getUrl():address;
+        chip(choices,"Réessayer",false,()->web.loadUrl(current));
     }
 
     private void run(String action,int index) {

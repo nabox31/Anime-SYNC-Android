@@ -149,6 +149,9 @@ public class AnimeDetail extends StudioScreen {
         fit(launch,11,15);
         expand(launch);
         button(watch,getString(R.string.episodes_title),false,()->PlaybackScreen.choose(this,media,row));
+        if(attach==null)button(progress,"Regarder avec FRAnime",false,()->startActivity(
+            new Intent(this,SiteScreen.class).putExtra("url",Sites.franimeTitle(media.optInt("id"),Feeds.title(media)))
+                .putExtra("title",Feeds.title(media))));
         JSONObject names=media.optJSONObject("title");
         if(attach==null && names!=null)ManhwaShelf.related(this,progress,title(media),
             names.optString("romaji",""),names.optString("english",""),names.optString("native",""));
