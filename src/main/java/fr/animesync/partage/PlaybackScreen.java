@@ -89,6 +89,7 @@ public final class PlaybackScreen extends StudioScreen {
     }
 
     private final ExecutorService readers=Executors.newFixedThreadPool(3);
+    private FranimeReaders frReaders;
     private int generation,season,number,total,pending;
     private String name;
     private JSONObject media;
@@ -173,6 +174,7 @@ public final class PlaybackScreen extends StudioScreen {
     }
 
     private void episode(int n,String initial) {
+        if(frReaders!=null)frReaders.close();
         endSession();
         lastAttempt=null;
         report.clear();
@@ -231,6 +233,14 @@ public final class PlaybackScreen extends StudioScreen {
         progress.setVisibility(View.GONE);
         results=column();
         content.addView(results);
+        LinearLayout frPanel=column();
+        content.addView(frPanel);
+        String pinnedSource=settings.getString(savedSeason(),"");
+        VoiranimePage.Route route=VoiranimePage.route(initial==null || initial.isEmpty()?pinnedSource:initial);
+        if(getIntent().getData()==null && !name.isEmpty()){
+            frReaders=new FranimeReaders(this,frPanel);
+            frReaders.load(name,media,season,number,route==null?settings.getString(VoirScreen.LANGUAGE,"vostfr"):route.language);
+        }
         LinearLayout box=column();
         box.setPadding(dp(13),dp(10),dp(13),dp(9));
         box.setBackground(panel(ui.surface,16));
@@ -630,6 +640,14 @@ public final class PlaybackScreen extends StudioScreen {
         player.pause();
         try {startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(uri)).addCategory(Intent.CATEGORY_BROWSABLE));}
         catch(ActivityNotFoundException e){toast("Aucun navigateur disponible.");}
+    }
+
+    void openFranime(String url,String reader,String query) {
+        stopReading();
+        player.pause();
+        startActivityForResult(new Intent(this,SiteScreen.class).putExtra("url",url)
+            .putExtra("episode",number).putExtra("title",name).putExtra("frReader",reader)
+            .putExtra("frQuery",query),SITE);
     }
 
     private void site(String url) {
@@ -1059,6 +1077,7 @@ public final class PlaybackScreen extends StudioScreen {
     }
     @Override protected void onDestroy() {
         generation++;
+        if(frReaders!=null)frReaders.close();
         readers.shutdownNow();
         uiHandler.removeCallbacksAndMessages(null);
         endSession();

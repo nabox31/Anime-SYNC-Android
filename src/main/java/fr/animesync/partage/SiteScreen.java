@@ -80,6 +80,14 @@ public final class SiteScreen extends StudioScreen {
             @Override public void onPageFinished(WebView v,String url) {
                 if(error || !allowed(url) || !allowed(v.getUrl()))return;
                 if(franime) {
+                    String reader=getIntent().getStringExtra("frReader");
+                    if(reader!=null && address.equals(url)){
+                        try {
+                            JSONObject q=new JSONObject(getIntent().getStringExtra("frQuery")).put("select",reader);
+                            selectFranime(Feeds.read(getAssets().open("franime-episode.js"))+"("+q+")",reader,revision,0);
+                        }catch(Exception e){status.setText("Choisis le lecteur dans le menu FRAnime.");}
+                        return;
+                    }
                     status.setText("Choisis la langue, l’épisode et le lecteur dans FRAnime.");
                     return;
                 }
@@ -109,6 +117,20 @@ public final class SiteScreen extends StudioScreen {
             @Override public void onHideCustomView(){exitVideo();}
         });
         web.loadUrl(address);
+    }
+
+    private void selectFranime(String command,String reader,int token,int attempt) {
+        if(web==null || token!=revision || !address.equals(web.getUrl()) || isFinishing())return;
+        web.evaluateJavascript(command,raw->{
+            if(web==null || token!=revision || isFinishing())return;
+            try {
+                if(new JSONObject(raw).optBoolean("selected")){
+                    status.setText(reader+" · Appuie sur Regarder l’épisode.");return;
+                }
+            }catch(JSONException ignored){}
+            if(attempt<35)web.postDelayed(()->selectFranime(command,reader,token,attempt+1),350);
+            else status.setText("Ce lecteur a changé. Vérifie le menu FRAnime.");
+        });
     }
 
     private boolean allowed(String url) {
